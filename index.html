@@ -1,0 +1,6312 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PokeGacha Premium - Locke Medallas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.9.0/firebase-database-compat.js"></script>
+  
+  <style>
+:root {
+  --bg-app: #0B0E14;
+  --bg-surface: rgba(20, 24, 34, 0.6);
+  --bg-surface-hover: rgba(30, 36, 48, 0.8);
+  --text-main: #F3F4F6;
+  --text-muted: #9CA3AF;
+  --accent-primary: #8B5CF6;
+  --accent-secondary: #EC4899;
+  --accent-glow: rgba(139, 92, 246, 0.4);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --font-main: 'Outfit', sans-serif;
+  
+  --color-bronce: #D97706;
+  --color-plata: #9CA3AF;
+  --color-oro: #FBBF24;
+}
+
+body {
+  background-color: var(--bg-app);
+  background-image: 
+    radial-gradient(circle at 15% 50%, rgba(139, 92, 246, 0.15), transparent 25%),
+    radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.15), transparent 25%);
+  color: var(--text-main);
+  font-family: var(--font-main);
+  line-height: 1.5;
+  min-height: 100vh;
+  padding: 2rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.header { 
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.15));
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border-color);
+  padding: 3rem 2rem; 
+  text-align: center; 
+  border-radius: var(--radius-lg); 
+  margin-bottom: 2rem; 
+  position: relative; 
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+.header::before { content:''; position:absolute; top:-50%; left:-10%; width:50%; height:200%; background:linear-gradient(to right, transparent, rgba(255,255,255,0.05), transparent); transform:rotate(35deg); }
+.header h1 { font-size: 36px; font-weight: 700; background: linear-gradient(to right, #C4B5FD, #FBCFE8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; letter-spacing: -0.5px; }
+.header p { color: var(--text-muted); font-size: 16px; font-weight: 300; }
+
+.tabs { display:flex; gap:12px; margin-bottom:2rem; justify-content: center; }
+.tab { 
+  padding:12px 28px; 
+  border-radius: 99px; 
+  border: 1px solid var(--border-color); 
+  background: var(--bg-surface); 
+  color: var(--text-muted); 
+  font-size: 15px; 
+  font-weight: 500;
+  cursor: pointer; 
+  font-family: var(--font-main);
+  transition: all 0.3s ease;
+  backdrop-filter: blur(8px);
+}
+.tab:hover { background: var(--bg-surface-hover); color: var(--text-main); }
+.tab.active { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; border-color: transparent; box-shadow: 0 4px 15px var(--accent-glow); }
+
+.section { display:none; max-width: 900px; margin: 0 auto; animation: fadeIn 0.4s ease; }
+.section.active { display:block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+.fichas-bar { 
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  display:flex; align-items:center; justify-content:space-between; 
+  padding: 1.5rem 2rem; 
+  margin-bottom: 2rem; 
+}
+.fichas-bar .label { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+.fichas-count { font-size: 28px; font-weight: 700; background: linear-gradient(to right, #A78BFA, #F472B6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+.banners-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px; margin-bottom:2rem; }
+.banner-card { 
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg); 
+  padding: 1.5rem; 
+  cursor: pointer; 
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+  position: relative; 
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  display: flex; flex-direction: column;
+}
+.banner-card:hover { 
+  transform: translateY(-4px); 
+  border-color: rgba(139, 92, 246, 0.5);
+  box-shadow: 0 12px 40px rgba(139, 92, 246, 0.15);
+}
+.banner-card.locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(80%); }
+.banner-card.locked:hover { transform: none; box-shadow: none; border-color: var(--border-color); }
+
+.banner-top { height:100px; border-radius: var(--radius-md); margin-bottom:1rem; display:flex; align-items:center; justify-content:center; position: relative; overflow: hidden; background: rgba(0,0,0,0.3); }
+.banner-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.4)); }
+.banner-top svg { position: relative; z-index: 2; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); width: 50px; height: 50px; }
+
+.banner-name { font-size:18px; font-weight:600; color:var(--text-main); margin-bottom:6px; }
+.banner-cost { font-size:13px; color:var(--text-muted); margin-bottom:12px; display: flex; align-items: center; gap: 6px; }
+.banner-badge { position:absolute; top:12px; right:12px; font-size:11px; padding:4px 10px; border-radius:99px; font-weight:600; letter-spacing: 0.5px; z-index: 3; text-transform: uppercase; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+.badge-available { background: rgba(16, 185, 129, 0.2); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.3); }
+.badge-locked { background: rgba(107, 114, 128, 0.2); color: #9CA3AF; border: 1px solid rgba(107, 114, 128, 0.3); }
+.badge-active { background: rgba(139, 92, 246, 0.2); color: #A78BFA; border: 1px solid rgba(139, 92, 246, 0.3); }
+
+.pulls-info { margin-top:auto; background: rgba(0,0,0,0.2); padding: 10px; border-radius: var(--radius-md); font-size:13px; text-align:center; color:var(--text-main); font-weight:500;}
+.pulls-info span { color:var(--text-muted); font-size:12px; font-weight:400; display:block; margin-bottom:4px; }
+
+.pull-section { 
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  padding: 2rem; 
+}
+.pull-title { font-size: 20px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+.pull-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 1.5rem; }
+.pull-buttons { display:flex; gap:12px; flex-wrap:wrap; }
+.pull-btn { 
+  padding:14px 24px; 
+  border-radius: var(--radius-md); 
+  border:none; 
+  font-size:15px; 
+  font-weight:600; 
+  cursor:pointer; 
+  font-family:var(--font-main); 
+  transition: all 0.2s; 
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pull-btn:active { transform:scale(0.96); }
+.pull-btn-1 { background: rgba(139, 92, 246, 0.15); color: #C4B5FD; border: 1px solid rgba(139, 92, 246, 0.3); }
+.pull-btn-1:hover:not(:disabled) { background: rgba(139, 92, 246, 0.25); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.2); }
+.pull-btn-10 { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; box-shadow: 0 4px 20px var(--accent-glow); }
+.pull-btn-10:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 6px 25px var(--accent-glow); }
+.pull-btn:disabled { opacity:0.3; cursor:not-allowed; filter: grayscale(100%); box-shadow: none; }
+
+/* REVEAL OVERLAY */
+.reveal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:100; align-items:center; justify-content:center; backdrop-filter: blur(10px); }
+.reveal-overlay.show { display:flex; animation: fadeInOverlay 0.3s ease; }
+@keyframes fadeInOverlay { from { opacity: 0; } to { opacity: 1; } }
+
+.reveal-box {
+  background: linear-gradient(180deg, #1A1F2E 0%, #0F131D 100%);
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+  border-radius: var(--radius-lg);
+  padding: 3rem;
+  text-align: center;
+  max-width: 400px;
+  width: 90%;
+  position: relative;
+  overflow: hidden;
+}
+.reveal-box::before {
+  content: ''; position: absolute; top: -100px; left: -100px; width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.2) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.reveal-question {
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.3) !important;
+  border: 2px dashed rgba(255,255,255,0.2) !important;
+  margin: 0 auto 2rem;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; font-weight: 300; color: var(--text-muted) !important;
+  position: relative; z-index: 2;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  overflow: hidden;
+}
+.reveal-question.revealed {
+  animation: popBig 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  border-style: solid !important;
+}
+@keyframes popBig { 0%{transform:scale(0.5) rotate(-10deg);opacity:0;} 70%{transform:scale(1.1) rotate(5deg);} 100%{transform:scale(1) rotate(0);opacity:1;} }
+
+.reveal-rows { display:flex; flex-direction:column; gap:12px; margin-bottom:2rem; min-height:220px; position: relative; z-index: 2; }
+
+.reveal-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 18px;
+  border-radius:var(--radius-md);
+  border: 1px solid rgba(255,255,255,0.05);
+  background: rgba(0,0,0,0.2);
+  opacity:0;
+  transform:translateY(15px);
+  transition:all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.reveal-row.show { opacity:1; transform:translateY(0); }
+.reveal-row-label { font-size:13px; color:var(--text-muted); font-weight: 500; }
+.reveal-row-value { font-size:15px; font-weight:600; color:var(--text-main); }
+.reveal-row-value.highlight { background: linear-gradient(to right, #A78BFA, #F472B6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size:18px; font-weight: 700; }
+
+.reveal-name-row {
+  opacity:0; transform:translateY(15px);
+  transition:all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-bottom:1.5rem;
+  position: relative; z-index: 2;
+}
+.reveal-name-row.show { opacity:1; transform:translateY(0); }
+.reveal-pokemon-name { font-size:28px; font-weight:700; color:#fff; margin-bottom:4px; letter-spacing: -0.5px; text-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+.reveal-pokemon-rarity { font-size:14px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+.reveal-stars { font-size:20px; color:#FBBF24; letter-spacing:4px; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5); margin-bottom: 4px; }
+
+.reveal-wc {
+  opacity:0; transition:opacity 0.6s;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius:var(--radius-md);
+  padding:14px; font-size:14px;
+  color: #C4B5FD;
+  margin-bottom:1.5rem;
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 600;
+  letter-spacing: 1px;
+  position: relative; z-index: 2;
+}
+.reveal-wc.show { opacity:1; }
+
+.close-btn { 
+  background: rgba(255,255,255,0.1); 
+  color: #fff; 
+  border: 1px solid rgba(255,255,255,0.2); 
+  padding:12px 32px; 
+  border-radius:99px; 
+  cursor:pointer; 
+  font-size:15px; 
+  font-weight: 600;
+  font-family:var(--font-main); 
+  opacity:0; 
+  transition:all 0.4s; 
+  pointer-events:none; 
+  position: relative; z-index: 2;
+}
+.close-btn:hover { background: rgba(255,255,255,0.2); }
+.close-btn.show { opacity:1; pointer-events:auto; }
+
+.type-pill { display:inline-block; padding:4px 12px; border-radius:99px; font-size:12px; font-weight:600; margin-left:6px; letter-spacing: 0.5px; text-transform: uppercase; box-shadow: 0 2px 8px rgba(0,0,0,0.2); color: #fff !important; }
+
+/* MISC UPLOAD AND HISTORY */
+.upload-section { border: 2px dashed rgba(139, 92, 246, 0.4); background: var(--bg-surface); backdrop-filter: blur(12px); border-radius: var(--radius-lg); padding: 4rem 2rem; text-align: center; margin-bottom: 2rem; cursor: pointer; transition: all 0.3s; }
+.upload-section:hover { border-color: var(--accent-primary); background: rgba(139, 92, 246, 0.1); }
+.upload-icon { width:64px; height:64px; border-radius:50%; background: rgba(139, 92, 246, 0.2); margin:0 auto 1.5rem; display:flex; align-items:center; justify-content:center; box-shadow: 0 0 20px rgba(139, 92, 246, 0.2); }
+.upload-icon svg { stroke: #A78BFA; width: 32px; height: 32px; }
+.upload-title { font-size:20px; font-weight:600; color:var(--text-main); margin-bottom:8px; }
+.upload-sub { font-size:14px; color:var(--text-muted); margin-bottom:2rem; max-width: 400px; margin-left: auto; margin-right: auto;}
+.upload-btn { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; border:none; padding:12px 28px; border-radius:99px; cursor:pointer; font-size:15px; font-weight: 600; font-family:var(--font-main); box-shadow: 0 4px 15px var(--accent-glow); transition: all 0.2s; }
+.upload-btn:hover { filter: brightness(1.1); transform: translateY(-2px); }
+
+.history-list { display:flex; flex-direction:column; gap:12px; }
+.history-item { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--radius-md); padding: 14px 18px; display: flex; align-items: center; gap: 16px; font-size: 15px; transition: background 0.2s; }
+.history-item:hover { background: rgba(255,255,255,0.06); }
+.pokemon-sprite-sm { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; flex-shrink:0; box-shadow: 0 2px 8px rgba(0,0,0,0.2); color: #fff !important; }
+.history-info { flex:1; }
+.history-name { color:var(--text-main); font-weight:600; margin-bottom: 2px; }
+.history-date { color:var(--text-muted); font-size:13px; }
+
+/* Gacha badge icons specific */
+.badge-bronce { border: 2px solid var(--color-bronce) !important; color: var(--color-bronce); box-shadow: 0 0 15px rgba(217, 119, 6, 0.4); }
+.badge-plata { border: 2px solid var(--color-plata) !important; color: var(--color-plata); box-shadow: 0 0 15px rgba(156, 163, 175, 0.4); }
+.badge-oro { border: 2px solid var(--color-oro) !important; color: var(--color-oro); box-shadow: 0 0 15px rgba(251, 191, 36, 0.4); }
+.badge-aleatorio { border: 2px solid var(--accent-primary) !important; color: var(--accent-primary); box-shadow: 0 0 15px rgba(139, 92, 246, 0.4); }
+
+.shiny-text { background: linear-gradient(to right, #FBBF24, #F59E0B); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+/* Toasts */
+#toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+.toast { background: rgba(17, 24, 39, 0.9); backdrop-filter: blur(10px); color: white; padding: 16px 24px; border-radius: 8px; border-left: 4px solid #3B82F6; box-shadow: 0 4px 6px rgba(0,0,0,0.3); transform: translateX(120%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); font-weight: 500; }
+.toast.show { transform: translateX(0); }
+.toast.success { border-left-color: #10B981; }
+.toast.error { border-left-color: #EF4444; }
+.toast.info { border-left-color: #3B82F6; }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  body { padding: 1rem; }
+  .tabs { flex-wrap: wrap; }
+  .fichas-bar { flex-direction: column; gap: 1rem; align-items: flex-start; }
+}
+  </style>
+</head>
+<body>
+
+<h2 class="sr-only" style="display:none;">Interfaz de gacha de Pokémon por Medallas</h2>
+
+<div class="header">
+  <h1>PokeGacha Locke</h1>
+  <p>Tus medallas determinan los Pokémon que puedes obtener</p>
+</div>
+
+<input type="file" id="save-file-input" accept=".sav,main" style="display:none;" onchange="handleSaveUpload(event)">
+
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('gacha')">Gacha</button>
+  <button class="tab" onclick="switchTab('misiones')">Misiones</button>
+  <button class="tab" onclick="switchTab('save')">Subir Save</button>
+  <button class="tab" onclick="switchTab('historial')">Historial</button>
+  <button class="tab" onclick="switchTab('musica')">Música</button>
+  <button class="tab" onclick="switchTab('cartas')" style="border-color: #3B82F6; color: #3B82F6;">Cartas</button>
+  <button class="tab" onclick="switchTab('subastas')" style="border-color: #FBBF24; color: #FBBF24;">Subastas</button>
+</div>
+
+<div id="tab-gacha" class="section active">
+  <div class="fichas-bar">
+    <div>
+      <div class="label">Progreso de Medallas</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15l-3 3-3-3v-6l6-6 6 6v6l-3 3-3-3z"/><circle cx="12" cy="11" r="2"/></svg>
+        <span class="fichas-count" id="medallas-display">4 / 8</span>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div class="label">Fichas para Aleatorio</div>
+      <div style="font-size:24px;font-weight:700;color:#A78BFA;margin-top:4px;" id="fichas-display">120</div>
+    </div>
+  </div>
+
+  <div class="banners-grid">
+    <!-- BANNER BRONCE -->
+    <div class="banner-card" id="card-bronce" onclick="selectBanner('bronce')">
+      <div class="banner-top" style="background: rgba(217, 119, 6, 0.1);">
+        <div class="reveal-question badge-bronce" style="width:50px;height:50px;font-size:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0;">B</div>
+      </div>
+      <div class="banner-name" style="color:var(--color-bronce);">Gacha Bronce</div>
+      <div class="banner-cost">Solo 1ª Etapa (Evolucionan)</div>
+      <span class="banner-badge badge-locked" id="badge-bronce">Bloqueado</span>
+      <div class="pulls-info"><span>Tiradas Restantes</span> <div style="font-size:20px;color:var(--color-bronce);" id="pulls-bronce">0</div></div>
+    </div>
+
+    <!-- BANNER PLATA -->
+    <div class="banner-card" id="card-plata" onclick="selectBanner('plata')">
+      <div class="banner-top" style="background: rgba(156, 163, 175, 0.1);">
+        <div class="reveal-question badge-plata" style="width:50px;height:50px;font-size:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0;">P</div>
+      </div>
+      <div class="banner-name" style="color:var(--color-plata);">Gacha Plata</div>
+      <div class="banner-cost">Etapas Medias / Sin Evolución</div>
+      <span class="banner-badge badge-locked" id="badge-plata">Bloqueado</span>
+      <div class="pulls-info"><span>Tiradas Restantes</span> <div style="font-size:20px;color:var(--color-plata);" id="pulls-plata">0</div></div>
+    </div>
+
+    <!-- BANNER ORO -->
+    <div class="banner-card" id="card-oro" onclick="selectBanner('oro')">
+      <div class="banner-top" style="background: rgba(251, 191, 36, 0.1);">
+        <div class="reveal-question badge-oro" style="width:50px;height:50px;font-size:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0;">O</div>
+      </div>
+      <div class="banner-name" style="color:var(--color-oro);">Gacha Oro</div>
+      <div class="banner-cost">Etapas Finales</div>
+      <span class="banner-badge badge-locked" id="badge-oro">Bloqueado</span>
+      <div class="pulls-info"><span>Tiradas Restantes</span> <div style="font-size:20px;color:var(--color-oro);" id="pulls-oro">0</div></div>
+    </div>
+
+    <!-- BANNER ALEATORIO -->
+    <div class="banner-card" id="card-aleatorio" onclick="selectBanner('aleatorio')">
+      <div class="banner-top" style="background: rgba(139, 92, 246, 0.1);">
+        <div class="reveal-question badge-aleatorio" style="width:50px;height:50px;font-size:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0;">?</div>
+      </div>
+      <div class="banner-name" style="color:var(--accent-primary);">Gacha Aleatorio</div>
+      <div class="banner-cost">Requiere Fichas del Juego</div>
+      <span class="banner-badge badge-active" id="badge-aleatorio">Siempre Activo</span>
+      <div class="pulls-info"><span>Coste</span> <div style="font-size:20px;color:var(--accent-primary);">1 Ficha</div></div>
+    </div>
+  </div>
+
+  <div class="pull-section">
+    <div class="pull-title" id="selected-banner-name">Selecciona un banner</div>
+    <div class="pull-sub" id="selected-banner-sub">Haz clic en un banner disponible arriba para tirar</div>
+    
+    <div class="pull-buttons">
+      <button class="pull-btn pull-btn-10" id="btn-pull" onclick="doPull()" disabled>Tirar x1</button>
+      <div style="font-size:12px;color:var(--text-muted);display:flex;align-items:center;margin-left:12px;">✨ 1% prob. Shiny en todos los banners</div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-save" class="section">
+  <div class="upload-section" onclick="document.getElementById('save-file-input').click()">
+    <div class="upload-icon"><svg viewBox="0 0 22 22" fill="none" stroke="#A78BFA" stroke-width="1.5" stroke-linecap="round"><path d="M11 14V4M7 8l4-4 4 4"/><path d="M4 14v3a1 1 0 001 1h12a1 1 0 001-1v-3"/></svg></div>
+    <div class="upload-title">Sube tu archivo .sav o main</div>
+    <div class="upload-sub" id="upload-status">Leeremos tus medallas y fichas automáticamente.</div>
+    <button class="upload-btn">Seleccionar archivo main</button>
+  </div>
+</div>
+
+<div id="tab-historial" class="section">
+  <div style="font-size:14px;color:var(--text-muted);margin-bottom:1rem;font-weight:500;">No hay recompensas todavía.</div>
+  <div class="history-list" id="history-container">
+    <!-- History items injected here -->
+  </div>
+</div>
+
+<div id="tab-misiones" class="section">
+  <!-- DAILY MISSION SECTION -->
+  <div id="daily-missions-container">
+    <div class="daily-mission-card" id="daily-card" style="background: rgba(139, 92, 246, 0.1); border: 1px solid var(--accent-primary); border-radius: 12px; padding: 20px; margin-bottom: 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+        <h3 style="margin:0; color:var(--accent-primary); font-size: 20px;">Misión Diaria (10 Minutos)</h3>
+        <span id="daily-status-badge" style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">Pendiente</span>
+      </div>
+      <div style="font-size: 16px; margin-bottom: 16px;" id="daily-desc">
+        Cargando misión diaria...
+      </div>
+      <div id="daily-controls"></div>
+    </div>
+    
+    <div id="hardcore-card-container"></div>
+  </div>
+
+  <div class="pull-title" style="margin-top: 30px;">Misiones Permanentes</div>
+  <div class="pull-sub" style="margin-bottom: 24px;">Sube tu archivo main para evaluar tu progreso en estas misiones.</div>
+  
+  <div id="missions-container" style="display: flex; flex-direction: column; gap: 16px;">
+    <!-- Missions generated here -->
+  </div>
+</div>
+
+<div id="tab-musica" class="section">
+  <div class="pull-title">Temas de Combate</div>
+  <div class="pull-sub" style="margin-bottom: 24px;">Reproduce la música de los líderes de gimnasio, alto mando y campeón. <i>(Añade tus mp3 en la carpeta 'audio')</i>
+  <br><br><span style="color: #EF4444; font-weight: bold;">⚠️ AVISO DE SPOILER:</span> La música de cada combate está bloqueada y solo se desbloqueará a medida que consigas medallas en tu archivo de guardado. ¡Si escuchas la canción antes de llegar al jefe podrías comerte un buen spoiler!</div>
+  
+  <div id="music-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+    <!-- Music items generated here -->
+  </div>
+</div>
+
+<div id="tab-subastas" class="section">
+  <div class="pull-title" style="color: #FBBF24;">Subasta Diaria Online</div>
+  <div class="pull-sub" style="margin-bottom: 24px;">Puja contra los demás jugadores en tiempo real usando tus Pokécuartos del juego. ¡La subasta se renueva a las 00:00!</div>
+  
+  <div class="fichas-bar" style="background: rgba(251, 191, 36, 0.1); border-color: #FBBF24; display:flex; justify-content:space-between;">
+    <div>
+      <div class="label" style="color: #FBBF24;">Tu Saldo Actual</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <span style="font-size: 24px;">₽</span>
+        <span class="fichas-count" id="money-display" style="color: #FBBF24; background: none; -webkit-text-fill-color: #FBBF24;">Sube tu Partida</span>
+      </div>
+    </div>
+    <div style="text-align: right;">
+        <div class="label" style="color: #9CA3AF;">Log Randomizer (Opcional)</div>
+        <div style="margin-top:4px;">
+            <label class="pull-btn" style="background: none; border: 1px solid #FBBF24; color: #FBBF24; padding: 2px 8px; font-size: 14px; cursor: pointer; border-radius: 4px;">
+                Subir .txt <input type="file" style="display:none;" id="log-upload" accept=".txt" onchange="handleLogUpload(event)">
+            </label>
+            <span id="log-status" style="font-size:12px; color:#10B981; display:none; margin-left: 8px;">Cargado</span>
+        </div>
+    </div>
+    <div style="text-align: right;">
+        <div class="label" style="color: #9CA3AF;">Usuario</div>
+        <div id="auction-username-display" style="font-weight: bold; font-size: 18px; margin-top: 4px;">---</div>
+    </div>
+  </div>
+
+  <div class="daily-mission-card" style="text-align: center; border-color: var(--border-color);">
+    <h3 style="margin-top: 0; font-size: 24px;" id="auction-title">Cargando Subasta...</h3>
+    <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;" id="auction-subtitle">Conectando al servidor...</div>
+    
+    <div id="auction-sprite-container" style="margin: 0 auto 20px auto; width: 150px; height: 150px; background: rgba(0,0,0,0.3); border-radius: 16px; border: 2px solid var(--border-color); display: flex; justify-content: center; align-items: center;">
+      <!-- Pokemon Sprite -->
+    </div>
+    
+    <div id="auction-ability-text" style="font-size: 16px; font-weight: 500; color: #FBBF24; margin-bottom: 20px; min-height: 24px;"></div>
+    
+    <div style="background: rgba(0,0,0,0.4); padding: 16px; border-radius: 12px; margin-bottom: 24px;">
+        <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 8px;">Puja más alta actual:</div>
+        <div style="font-size: 32px; font-weight: bold; color: #34D399; margin-bottom: 4px;" id="auction-highest-bid">₽ 0</div>
+        <div style="font-size: 16px; font-weight: bold;" id="auction-highest-bidder">Nadie ha pujado aún</div>
+    </div>
+    
+    <div id="auction-controls" style="display: flex; gap: 12px; justify-content: center;">
+        <button class="pull-btn" style="background: #3B82F6; border: none; flex: 1;" onclick="placeBid(1000)">Pujar +1,000</button>
+        <button class="pull-btn" style="background: #8B5CF6; border: none; flex: 1;" onclick="placeBid(5000)">Pujar +5,000</button>
+        <button class="pull-btn" style="background: #EC4899; border: none; flex: 1;" onclick="placeBid(10000)">Pujar +10,000</button>
+    </div>
+    
+    <div id="auction-claim-container" style="margin-top: 24px; display: none;">
+        <div style="color: #34D399; font-weight: bold; margin-bottom: 12px;">¡Has ganado la subasta de ayer!</div>
+        <button class="pull-btn" style="background: #10B981; border: none;" onclick="claimAuctionPrize()">Reclamar Premio</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-cartas" class="section">
+  <div class="pull-title" style="color: #3B82F6;">Colección de Cartas</div>
+  <div class="pull-sub" style="margin-bottom: 24px;">Abre tu sobre diario y colecciona cartas con efectos únicos in-game.</div>
+  
+  <div class="daily-mission-card" style="text-align: center; border-color: #3B82F6; margin-bottom: 30px;">
+    <h3 style="margin-top: 0; font-size: 24px; color: #3B82F6;">Sobre Diario</h3>
+    <div style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">Cada día a las 00:00 recibes un sobre con 2 cartas aleatorias.</div>
+    
+    <div id="envelope-area">
+        <button id="open-envelope-btn" class="pull-btn" style="background: linear-gradient(to right, #3B82F6, #8B5CF6); border: none; font-size: 20px; padding: 16px 32px;" onclick="openDailyEnvelope()">¡Abrir Sobre de Hoy!</button>
+        <div id="envelope-cooldown" style="display:none; color: #9CA3AF; font-size: 16px; font-weight: bold;">Ya has abierto tu sobre de hoy. Vuelve mañana.</div>
+    </div>
+    
+    <div id="envelope-results" style="display: flex; gap: 20px; justify-content: center; margin-top: 24px; min-height: 160px; display: none;">
+        <!-- Animación de cartas aquí -->
+    </div>
+  </div>
+
+  <h3 style="color: white; border-bottom: 1px solid #333; padding-bottom: 8px;">Tu Álbum</h3>
+  <div id="cards-inventory" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+      <!-- Inventario de cartas aquí -->
+  </div>
+</div>
+
+<!-- REVEAL OVERLAY -->
+<div class="reveal-overlay" id="reveal-overlay">
+  <div class="reveal-box">
+    <div class="reveal-question" id="reveal-sprite">?</div>
+    <div class="reveal-rows" id="reveal-rows"></div>
+    <div class="reveal-name-row" id="reveal-name-row">
+      <div class="reveal-pokemon-name" id="reveal-poke-name"></div>
+      <div class="reveal-stars" id="reveal-poke-stars"></div>
+      <div class="reveal-pokemon-rarity" id="reveal-poke-rarity"></div>
+    </div>
+    <div class="reveal-wc" id="reveal-wc"></div>
+    <div style="font-size:13px;color:var(--text-muted);margin-bottom:1.5rem;font-weight:500;" id="reveal-hint" style="opacity:0;"></div>
+    <button class="close-btn" id="close-btn" onclick="closeReveal()">Genial, gracias</button>
+  </div>
+</div>
+
+<script src="save_manager.js"></script>
+<script>
+  window.showToast = function(message, type = 'info') {
+      let container = document.getElementById('toast-container');
+      if (!container) {
+          container = document.createElement('div');
+          container.id = 'toast-container';
+          document.body.appendChild(container);
+      }
+      
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.innerText = message;
+      
+      container.appendChild(toast);
+      
+      setTimeout(() => toast.classList.add('show'), 10);
+      
+      setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 300);
+      }, 3000);
+  };
+
+  window.downloadBackup = function() {
+      if (!saveLoaded || !saveData) return;
+      const blob = new Blob([saveData], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "backup_" + currentFileName;
+      a.click();
+      URL.revokeObjectURL(url);
+  };
+
+  // ESTADO GLOBAL
+  let medallas = 0; // Medallas conseguidas
+  let fichas = 0; // Fichas para Aleatorio
+  let saveLoaded = false;
+
+  
+  // Tiradas gastadas en cada tier
+  let pullsGastados = {
+    bronce: 0,
+    plata: 0,
+    oro: 0
+  };
+
+  let selectedTier = '';
+  
+  const COSTE_ALEATORIO = 1;
+
+  // COLORES POR TIPO
+  const typeColors = {
+    Fuego:    {bg:'#993C1D', color:'#fff'},
+    Agua:     {bg:'#185FA5', color:'#fff'},
+    Planta:   {bg:'#3B6D11', color:'#fff'},
+    Psíquico: {bg:'#993556', color:'#fff'},
+    Dragón:   {bg:'#534AB7', color:'#fff'},
+    Eléctrico:{bg:'#854F0B', color:'#fff'},
+    Normal:   {bg:'#5F5E5A', color:'#fff'},
+    Volador:  {bg:'#60A5FA', color:'#fff'},
+    Veneno:   {bg:'#7C3AED', color:'#fff'},
+    Tierra:   {bg:'#633806', color:'#fff'},
+    Bicho:    {bg:'#4D7C0F', color:'#fff'},
+    Hada:     {bg:'#EC4899', color:'#fff'},
+    Fantasma: {bg:'#3C3489', color:'#fff'},
+    Acero:    {bg:'#9CA3AF', color:'#fff'},
+    Roca:     {bg:'#78716C', color:'#fff'},
+  };
+
+  // POOLS DE POKÉMON (Muestras representativas basadas en tus reglas)
+  const pools = {
+  "bronce": [
+    {
+      "name": "Bulbasaur",
+      "num": "#001",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Charmander",
+      "num": "#004",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Squirtle",
+      "num": "#007",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Caterpie",
+      "num": "#010",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Weedle",
+      "num": "#013",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Pidgey",
+      "num": "#016",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Rattata",
+      "num": "#019",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Spearow",
+      "num": "#021",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Ekans",
+      "num": "#023",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Sandshrew",
+      "num": "#027",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Nidoran-f",
+      "num": "#029",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Nidoran-m",
+      "num": "#032",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Vulpix",
+      "num": "#037",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Zubat",
+      "num": "#041",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Oddish",
+      "num": "#043",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Paras",
+      "num": "#046",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Venonat",
+      "num": "#048",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Diglett",
+      "num": "#050",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Meowth",
+      "num": "#052",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Psyduck",
+      "num": "#054",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Mankey",
+      "num": "#056",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Growlithe",
+      "num": "#058",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Poliwag",
+      "num": "#060",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Abra",
+      "num": "#063",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Machop",
+      "num": "#066",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Bellsprout",
+      "num": "#069",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Tentacool",
+      "num": "#072",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Geodude",
+      "num": "#074",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Ponyta",
+      "num": "#077",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Slowpoke",
+      "num": "#079",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Magnemite",
+      "num": "#081",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Doduo",
+      "num": "#084",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Seel",
+      "num": "#086",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Grimer",
+      "num": "#088",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Shellder",
+      "num": "#090",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Gastly",
+      "num": "#092",
+      "gen": "Gen I",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Onix",
+      "num": "#095",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Drowzee",
+      "num": "#096",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Krabby",
+      "num": "#098",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Voltorb",
+      "num": "#100",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Exeggcute",
+      "num": "#102",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Cubone",
+      "num": "#104",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Lickitung",
+      "num": "#108",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Koffing",
+      "num": "#109",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Rhyhorn",
+      "num": "#111",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Tangela",
+      "num": "#114",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Horsea",
+      "num": "#116",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Goldeen",
+      "num": "#118",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Staryu",
+      "num": "#120",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Scyther",
+      "num": "#123",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Magikarp",
+      "num": "#129",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Eevee",
+      "num": "#133",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Porygon",
+      "num": "#137",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Omanyte",
+      "num": "#138",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Kabuto",
+      "num": "#140",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Dratini",
+      "num": "#147",
+      "gen": "Gen I",
+      "type": "Dragón"
+    },
+    {
+      "name": "Chikorita",
+      "num": "#152",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Cyndaquil",
+      "num": "#155",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Totodile",
+      "num": "#158",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Sentret",
+      "num": "#161",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Hoothoot",
+      "num": "#163",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Ledyba",
+      "num": "#165",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Spinarak",
+      "num": "#167",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Chinchou",
+      "num": "#170",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Pichu",
+      "num": "#172",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Cleffa",
+      "num": "#173",
+      "gen": "Gen II",
+      "type": "Hada"
+    },
+    {
+      "name": "Igglybuff",
+      "num": "#174",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Togepi",
+      "num": "#175",
+      "gen": "Gen II",
+      "type": "Hada"
+    },
+    {
+      "name": "Natu",
+      "num": "#177",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Mareep",
+      "num": "#179",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Hoppip",
+      "num": "#187",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Aipom",
+      "num": "#190",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Sunkern",
+      "num": "#191",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Yanma",
+      "num": "#193",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Wooper",
+      "num": "#194",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Murkrow",
+      "num": "#198",
+      "gen": "Gen II",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Misdreavus",
+      "num": "#200",
+      "gen": "Gen II",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Pineco",
+      "num": "#204",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Gligar",
+      "num": "#207",
+      "gen": "Gen II",
+      "type": "Tierra"
+    },
+    {
+      "name": "Snubbull",
+      "num": "#209",
+      "gen": "Gen II",
+      "type": "Hada"
+    },
+    {
+      "name": "Sneasel",
+      "num": "#215",
+      "gen": "Gen II",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Teddiursa",
+      "num": "#216",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Slugma",
+      "num": "#218",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Swinub",
+      "num": "#220",
+      "gen": "Gen II",
+      "type": "Hielo"
+    },
+    {
+      "name": "Remoraid",
+      "num": "#223",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Houndour",
+      "num": "#228",
+      "gen": "Gen II",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Phanpy",
+      "num": "#231",
+      "gen": "Gen II",
+      "type": "Tierra"
+    },
+    {
+      "name": "Tyrogue",
+      "num": "#236",
+      "gen": "Gen II",
+      "type": "Lucha"
+    },
+    {
+      "name": "Smoochum",
+      "num": "#238",
+      "gen": "Gen II",
+      "type": "Hielo"
+    },
+    {
+      "name": "Elekid",
+      "num": "#239",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Magby",
+      "num": "#240",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Larvitar",
+      "num": "#246",
+      "gen": "Gen II",
+      "type": "Roca"
+    },
+    {
+      "name": "Treecko",
+      "num": "#252",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Torchic",
+      "num": "#255",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Mudkip",
+      "num": "#258",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Poochyena",
+      "num": "#261",
+      "gen": "Gen III",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Zigzagoon",
+      "num": "#263",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Wurmple",
+      "num": "#265",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Lotad",
+      "num": "#270",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Seedot",
+      "num": "#273",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Taillow",
+      "num": "#276",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Wingull",
+      "num": "#278",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Ralts",
+      "num": "#280",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Surskit",
+      "num": "#283",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Shroomish",
+      "num": "#285",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Slakoth",
+      "num": "#287",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Nincada",
+      "num": "#290",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Whismur",
+      "num": "#293",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Makuhita",
+      "num": "#296",
+      "gen": "Gen III",
+      "type": "Lucha"
+    },
+    {
+      "name": "Azurill",
+      "num": "#298",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Nosepass",
+      "num": "#299",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Skitty",
+      "num": "#300",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Aron",
+      "num": "#304",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Meditite",
+      "num": "#307",
+      "gen": "Gen III",
+      "type": "Lucha"
+    },
+    {
+      "name": "Electrike",
+      "num": "#309",
+      "gen": "Gen III",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Gulpin",
+      "num": "#316",
+      "gen": "Gen III",
+      "type": "Veneno"
+    },
+    {
+      "name": "Carvanha",
+      "num": "#318",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Wailmer",
+      "num": "#320",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Numel",
+      "num": "#322",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Spoink",
+      "num": "#325",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Trapinch",
+      "num": "#328",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Cacnea",
+      "num": "#331",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Swablu",
+      "num": "#333",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Barboach",
+      "num": "#339",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Corphish",
+      "num": "#341",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Baltoy",
+      "num": "#343",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Lileep",
+      "num": "#345",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Anorith",
+      "num": "#347",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Feebas",
+      "num": "#349",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Shuppet",
+      "num": "#353",
+      "gen": "Gen III",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Duskull",
+      "num": "#355",
+      "gen": "Gen III",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Wynaut",
+      "num": "#360",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Snorunt",
+      "num": "#361",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Spheal",
+      "num": "#363",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Clamperl",
+      "num": "#366",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Bagon",
+      "num": "#371",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Beldum",
+      "num": "#374",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Turtwig",
+      "num": "#387",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Chimchar",
+      "num": "#390",
+      "gen": "Gen IV",
+      "type": "Fuego"
+    },
+    {
+      "name": "Piplup",
+      "num": "#393",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Starly",
+      "num": "#396",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Bidoof",
+      "num": "#399",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Kricketot",
+      "num": "#401",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Shinx",
+      "num": "#403",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Budew",
+      "num": "#406",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Cranidos",
+      "num": "#408",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Shieldon",
+      "num": "#410",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Burmy",
+      "num": "#412",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Combee",
+      "num": "#415",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Buizel",
+      "num": "#418",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Cherubi",
+      "num": "#420",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Shellos",
+      "num": "#422",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Drifloon",
+      "num": "#425",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Buneary",
+      "num": "#427",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Glameow",
+      "num": "#431",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Chingling",
+      "num": "#433",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Stunky",
+      "num": "#434",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Bronzor",
+      "num": "#436",
+      "gen": "Gen IV",
+      "type": "Acero"
+    },
+    {
+      "name": "Bonsly",
+      "num": "#438",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Mime-jr",
+      "num": "#439",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Happiny",
+      "num": "#440",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Gible",
+      "num": "#443",
+      "gen": "Gen IV",
+      "type": "Dragón"
+    },
+    {
+      "name": "Munchlax",
+      "num": "#446",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Riolu",
+      "num": "#447",
+      "gen": "Gen IV",
+      "type": "Lucha"
+    },
+    {
+      "name": "Hippopotas",
+      "num": "#449",
+      "gen": "Gen IV",
+      "type": "Tierra"
+    },
+    {
+      "name": "Skorupi",
+      "num": "#451",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Croagunk",
+      "num": "#453",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Finneon",
+      "num": "#456",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Mantyke",
+      "num": "#458",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Snover",
+      "num": "#459",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Snivy",
+      "num": "#495",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Tepig",
+      "num": "#498",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Oshawott",
+      "num": "#501",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Patrat",
+      "num": "#504",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Lillipup",
+      "num": "#506",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Purrloin",
+      "num": "#509",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Pansage",
+      "num": "#511",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Pansear",
+      "num": "#513",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Panpour",
+      "num": "#515",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Munna",
+      "num": "#517",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Pidove",
+      "num": "#519",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Blitzle",
+      "num": "#522",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Roggenrola",
+      "num": "#524",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Woobat",
+      "num": "#527",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Drilbur",
+      "num": "#529",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Timburr",
+      "num": "#532",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Tympole",
+      "num": "#535",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Sewaddle",
+      "num": "#540",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Venipede",
+      "num": "#543",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Cottonee",
+      "num": "#546",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Petilil",
+      "num": "#548",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Sandile",
+      "num": "#551",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Darumaka",
+      "num": "#554",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Dwebble",
+      "num": "#557",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Scraggy",
+      "num": "#559",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Yamask",
+      "num": "#562",
+      "gen": "Gen V",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Tirtouga",
+      "num": "#564",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Archen",
+      "num": "#566",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Trubbish",
+      "num": "#568",
+      "gen": "Gen V",
+      "type": "Veneno"
+    },
+    {
+      "name": "Zorua",
+      "num": "#570",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Minccino",
+      "num": "#572",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Gothita",
+      "num": "#574",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Solosis",
+      "num": "#577",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Ducklett",
+      "num": "#580",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Vanillite",
+      "num": "#582",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Deerling",
+      "num": "#585",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Karrablast",
+      "num": "#588",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Foongus",
+      "num": "#590",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Frillish",
+      "num": "#592",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Joltik",
+      "num": "#595",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Ferroseed",
+      "num": "#597",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Klink",
+      "num": "#599",
+      "gen": "Gen V",
+      "type": "Acero"
+    },
+    {
+      "name": "Tynamo",
+      "num": "#602",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Elgyem",
+      "num": "#605",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Litwick",
+      "num": "#607",
+      "gen": "Gen V",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Axew",
+      "num": "#610",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Cubchoo",
+      "num": "#613",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Shelmet",
+      "num": "#616",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Mienfoo",
+      "num": "#619",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Golett",
+      "num": "#622",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Pawniard",
+      "num": "#624",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Rufflet",
+      "num": "#627",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Vullaby",
+      "num": "#629",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Deino",
+      "num": "#633",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Larvesta",
+      "num": "#636",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Chespin",
+      "num": "#650",
+      "gen": "Gen VI",
+      "type": "Planta"
+    },
+    {
+      "name": "Fennekin",
+      "num": "#653",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Froakie",
+      "num": "#656",
+      "gen": "Gen VI",
+      "type": "Agua"
+    },
+    {
+      "name": "Bunnelby",
+      "num": "#659",
+      "gen": "Gen VI",
+      "type": "Normal"
+    },
+    {
+      "name": "Fletchling",
+      "num": "#661",
+      "gen": "Gen VI",
+      "type": "Normal"
+    },
+    {
+      "name": "Scatterbug",
+      "num": "#664",
+      "gen": "Gen VI",
+      "type": "Bicho"
+    },
+    {
+      "name": "Litleo",
+      "num": "#667",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Flabebe",
+      "num": "#669",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Skiddo",
+      "num": "#672",
+      "gen": "Gen VI",
+      "type": "Planta"
+    },
+    {
+      "name": "Pancham",
+      "num": "#674",
+      "gen": "Gen VI",
+      "type": "Lucha"
+    },
+    {
+      "name": "Espurr",
+      "num": "#677",
+      "gen": "Gen VI",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Honedge",
+      "num": "#679",
+      "gen": "Gen VI",
+      "type": "Acero"
+    },
+    {
+      "name": "Spritzee",
+      "num": "#682",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Swirlix",
+      "num": "#684",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Inkay",
+      "num": "#686",
+      "gen": "Gen VI",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Binacle",
+      "num": "#688",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Skrelp",
+      "num": "#690",
+      "gen": "Gen VI",
+      "type": "Veneno"
+    },
+    {
+      "name": "Clauncher",
+      "num": "#692",
+      "gen": "Gen VI",
+      "type": "Agua"
+    },
+    {
+      "name": "Helioptile",
+      "num": "#694",
+      "gen": "Gen VI",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Tyrunt",
+      "num": "#696",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Amaura",
+      "num": "#698",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Goomy",
+      "num": "#704",
+      "gen": "Gen VI",
+      "type": "Dragón"
+    },
+    {
+      "name": "Phantump",
+      "num": "#708",
+      "gen": "Gen VI",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Pumpkaboo",
+      "num": "#710",
+      "gen": "Gen VI",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Bergmite",
+      "num": "#712",
+      "gen": "Gen VI",
+      "type": "Hielo"
+    },
+    {
+      "name": "Noibat",
+      "num": "#714",
+      "gen": "Gen VI",
+      "type": "Volador"
+    }
+  ],
+  "plata": [
+    {
+      "name": "Charmeleon",
+      "num": "#005",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Wartortle",
+      "num": "#008",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Metapod",
+      "num": "#011",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Kakuna",
+      "num": "#014",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Pidgeotto",
+      "num": "#017",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Pikachu",
+      "num": "#025",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Nidorina",
+      "num": "#030",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Nidorino",
+      "num": "#033",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Clefairy",
+      "num": "#035",
+      "gen": "Gen I",
+      "type": "Hada"
+    },
+    {
+      "name": "Jigglypuff",
+      "num": "#039",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Golbat",
+      "num": "#042",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Gloom",
+      "num": "#044",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Poliwhirl",
+      "num": "#061",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Kadabra",
+      "num": "#064",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Machoke",
+      "num": "#067",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Weepinbell",
+      "num": "#070",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Graveler",
+      "num": "#075",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Farfetchd",
+      "num": "#083",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Kangaskhan",
+      "num": "#115",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Pinsir",
+      "num": "#127",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Tauros",
+      "num": "#128",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Lapras",
+      "num": "#131",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Ditto",
+      "num": "#132",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Aerodactyl",
+      "num": "#142",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Magneton",
+      "num": "#082",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Haunter",
+      "num": "#093",
+      "gen": "Gen I",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Rhydon",
+      "num": "#112",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Chansey",
+      "num": "#113",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Seadra",
+      "num": "#117",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Electabuzz",
+      "num": "#125",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Magmar",
+      "num": "#126",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Dragonair",
+      "num": "#148",
+      "gen": "Gen I",
+      "type": "Dragón"
+    },
+    {
+      "name": "Unown",
+      "num": "#201",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Girafarig",
+      "num": "#203",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Dunsparce",
+      "num": "#206",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Qwilfish",
+      "num": "#211",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Shuckle",
+      "num": "#213",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Heracross",
+      "num": "#214",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Corsola",
+      "num": "#222",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Delibird",
+      "num": "#225",
+      "gen": "Gen II",
+      "type": "Hielo"
+    },
+    {
+      "name": "Quilava",
+      "num": "#156",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Croconaw",
+      "num": "#159",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Togetic",
+      "num": "#176",
+      "gen": "Gen II",
+      "type": "Hada"
+    },
+    {
+      "name": "Flaaffy",
+      "num": "#180",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Marill",
+      "num": "#183",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Skiploom",
+      "num": "#188",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Piloswine",
+      "num": "#221",
+      "gen": "Gen II",
+      "type": "Hielo"
+    },
+    {
+      "name": "Skarmory",
+      "num": "#227",
+      "gen": "Gen II",
+      "type": "Acero"
+    },
+    {
+      "name": "Stantler",
+      "num": "#234",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Smeargle",
+      "num": "#235",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Miltank",
+      "num": "#241",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Porygon2",
+      "num": "#233",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Pupitar",
+      "num": "#247",
+      "gen": "Gen II",
+      "type": "Roca"
+    },
+    {
+      "name": "Grovyle",
+      "num": "#253",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Combusken",
+      "num": "#256",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Marshtomp",
+      "num": "#259",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Silcoon",
+      "num": "#266",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Cascoon",
+      "num": "#268",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Lombre",
+      "num": "#271",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Nuzleaf",
+      "num": "#274",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Kirlia",
+      "num": "#281",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Vigoroth",
+      "num": "#288",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Loudred",
+      "num": "#294",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Sableye",
+      "num": "#302",
+      "gen": "Gen III",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Mawile",
+      "num": "#303",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Plusle",
+      "num": "#311",
+      "gen": "Gen III",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Minun",
+      "num": "#312",
+      "gen": "Gen III",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Volbeat",
+      "num": "#313",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Illumise",
+      "num": "#314",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Torkoal",
+      "num": "#324",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Spinda",
+      "num": "#327",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Zangoose",
+      "num": "#335",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Seviper",
+      "num": "#336",
+      "gen": "Gen III",
+      "type": "Veneno"
+    },
+    {
+      "name": "Lunatone",
+      "num": "#337",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Solrock",
+      "num": "#338",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Castform",
+      "num": "#351",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Kecleon",
+      "num": "#352",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Tropius",
+      "num": "#357",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Absol",
+      "num": "#359",
+      "gen": "Gen III",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Relicanth",
+      "num": "#369",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Luvdisc",
+      "num": "#370",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Lairon",
+      "num": "#305",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Roselia",
+      "num": "#315",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Vibrava",
+      "num": "#329",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Dusclops",
+      "num": "#356",
+      "gen": "Gen III",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Sealeo",
+      "num": "#364",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Shelgon",
+      "num": "#372",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Metang",
+      "num": "#375",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Pachirisu",
+      "num": "#417",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Chatot",
+      "num": "#441",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Spiritomb",
+      "num": "#442",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Grotle",
+      "num": "#388",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Prinplup",
+      "num": "#394",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Staravia",
+      "num": "#397",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Luxio",
+      "num": "#404",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Gabite",
+      "num": "#444",
+      "gen": "Gen IV",
+      "type": "Dragón"
+    },
+    {
+      "name": "Carnivine",
+      "num": "#455",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Rotom",
+      "num": "#479",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Audino",
+      "num": "#531",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Servine",
+      "num": "#496",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Pignite",
+      "num": "#499",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Dewott",
+      "num": "#502",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Tranquill",
+      "num": "#520",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Boldore",
+      "num": "#525",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Throh",
+      "num": "#538",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Sawk",
+      "num": "#539",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Basculin",
+      "num": "#550",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Maractus",
+      "num": "#556",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Sigilyph",
+      "num": "#561",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Emolga",
+      "num": "#587",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Alomomola",
+      "num": "#594",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Palpitoad",
+      "num": "#536",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Swadloon",
+      "num": "#541",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Whirlipede",
+      "num": "#544",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Krokorok",
+      "num": "#552",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Gothorita",
+      "num": "#575",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Duosion",
+      "num": "#578",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Vanillish",
+      "num": "#583",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Klang",
+      "num": "#600",
+      "gen": "Gen V",
+      "type": "Acero"
+    },
+    {
+      "name": "Eelektrik",
+      "num": "#603",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Lampent",
+      "num": "#608",
+      "gen": "Gen V",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Cryogonal",
+      "num": "#615",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Stunfisk",
+      "num": "#618",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Druddigon",
+      "num": "#621",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Bouffalant",
+      "num": "#626",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Heatmor",
+      "num": "#631",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Durant",
+      "num": "#632",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Furfrou",
+      "num": "#676",
+      "gen": "Gen VI",
+      "type": "Normal"
+    },
+    {
+      "name": "Fraxure",
+      "num": "#611",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Zweilous",
+      "num": "#634",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Quilladin",
+      "num": "#651",
+      "gen": "Gen VI",
+      "type": "Planta"
+    },
+    {
+      "name": "Braixen",
+      "num": "#654",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Frogadier",
+      "num": "#657",
+      "gen": "Gen VI",
+      "type": "Agua"
+    },
+    {
+      "name": "Fletchinder",
+      "num": "#662",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Spewpa",
+      "num": "#665",
+      "gen": "Gen VI",
+      "type": "Bicho"
+    },
+    {
+      "name": "Floette",
+      "num": "#670",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Doublade",
+      "num": "#680",
+      "gen": "Gen VI",
+      "type": "Acero"
+    },
+    {
+      "name": "Hawlucha",
+      "num": "#701",
+      "gen": "Gen VI",
+      "type": "Lucha"
+    },
+    {
+      "name": "Dedenne",
+      "num": "#702",
+      "gen": "Gen VI",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Carbink",
+      "num": "#703",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Klefki",
+      "num": "#707",
+      "gen": "Gen VI",
+      "type": "Acero"
+    },
+    {
+      "name": "Sliggoo",
+      "num": "#705",
+      "gen": "Gen VI",
+      "type": "Dragón"
+    },
+    {
+      "name": "Ivysaur",
+      "num": "#002",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Bayleef",
+      "num": "#153",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Monferno",
+      "num": "#391",
+      "gen": "Gen IV",
+      "type": "Fuego"
+    },
+    {
+      "name": "Herdier",
+      "num": "#507",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Gurdurr",
+      "num": "#533",
+      "gen": "Gen V",
+      "type": "Lucha"
+    }
+  ],
+  "oro": [
+    {
+      "name": "Venusaur",
+      "num": "#003",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Charizard",
+      "num": "#006",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Blastoise",
+      "num": "#009",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Butterfree",
+      "num": "#012",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Beedrill",
+      "num": "#015",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Pidgeot",
+      "num": "#018",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Raticate",
+      "num": "#020",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Fearow",
+      "num": "#022",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Arbok",
+      "num": "#024",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Raichu",
+      "num": "#026",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Sandslash",
+      "num": "#028",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Nidoqueen",
+      "num": "#031",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Nidoking",
+      "num": "#034",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Clefable",
+      "num": "#036",
+      "gen": "Gen I",
+      "type": "Hada"
+    },
+    {
+      "name": "Ninetales",
+      "num": "#038",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Wigglytuff",
+      "num": "#040",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Vileplume",
+      "num": "#045",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Parasect",
+      "num": "#047",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Venomoth",
+      "num": "#049",
+      "gen": "Gen I",
+      "type": "Bicho"
+    },
+    {
+      "name": "Dugtrio",
+      "num": "#051",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Persian",
+      "num": "#053",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Golduck",
+      "num": "#055",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Primeape",
+      "num": "#057",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Arcanine",
+      "num": "#059",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Poliwrath",
+      "num": "#062",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Alakazam",
+      "num": "#065",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Machamp",
+      "num": "#068",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Victreebel",
+      "num": "#071",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Tentacruel",
+      "num": "#073",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Articuno",
+      "num": "#144",
+      "gen": "Gen I",
+      "type": "Hielo"
+    },
+    {
+      "name": "Zapdos",
+      "num": "#145",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Moltres",
+      "num": "#146",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Mewtwo",
+      "num": "#150",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Rapidash",
+      "num": "#078",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Slowbro",
+      "num": "#080",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Dodrio",
+      "num": "#085",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Dewgong",
+      "num": "#087",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Muk",
+      "num": "#089",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Cloyster",
+      "num": "#091",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Gengar",
+      "num": "#094",
+      "gen": "Gen I",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Hypno",
+      "num": "#097",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Kingler",
+      "num": "#099",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Electrode",
+      "num": "#101",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Exeggutor",
+      "num": "#103",
+      "gen": "Gen I",
+      "type": "Planta"
+    },
+    {
+      "name": "Marowak",
+      "num": "#105",
+      "gen": "Gen I",
+      "type": "Tierra"
+    },
+    {
+      "name": "Hitmonlee",
+      "num": "#106",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Hitmonchan",
+      "num": "#107",
+      "gen": "Gen I",
+      "type": "Lucha"
+    },
+    {
+      "name": "Weezing",
+      "num": "#110",
+      "gen": "Gen I",
+      "type": "Veneno"
+    },
+    {
+      "name": "Seaking",
+      "num": "#119",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Starmie",
+      "num": "#121",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Mr-mime",
+      "num": "#122",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Jynx",
+      "num": "#124",
+      "gen": "Gen I",
+      "type": "Hielo"
+    },
+    {
+      "name": "Gyarados",
+      "num": "#130",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Vaporeon",
+      "num": "#134",
+      "gen": "Gen I",
+      "type": "Agua"
+    },
+    {
+      "name": "Jolteon",
+      "num": "#135",
+      "gen": "Gen I",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Flareon",
+      "num": "#136",
+      "gen": "Gen I",
+      "type": "Fuego"
+    },
+    {
+      "name": "Omastar",
+      "num": "#139",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Kabutops",
+      "num": "#141",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Snorlax",
+      "num": "#143",
+      "gen": "Gen I",
+      "type": "Normal"
+    },
+    {
+      "name": "Dragonite",
+      "num": "#149",
+      "gen": "Gen I",
+      "type": "Dragón"
+    },
+    {
+      "name": "Mew",
+      "num": "#151",
+      "gen": "Gen I",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Meganium",
+      "num": "#154",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Typhlosion",
+      "num": "#157",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Feraligatr",
+      "num": "#160",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Furret",
+      "num": "#162",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Noctowl",
+      "num": "#164",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Ledian",
+      "num": "#166",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Ariados",
+      "num": "#168",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Crobat",
+      "num": "#169",
+      "gen": "Gen II",
+      "type": "Veneno"
+    },
+    {
+      "name": "Lanturn",
+      "num": "#171",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Xatu",
+      "num": "#178",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Ampharos",
+      "num": "#181",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Bellossom",
+      "num": "#182",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Azumarill",
+      "num": "#184",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Sudowoodo",
+      "num": "#185",
+      "gen": "Gen II",
+      "type": "Roca"
+    },
+    {
+      "name": "Politoed",
+      "num": "#186",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Jumpluff",
+      "num": "#189",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Sunflora",
+      "num": "#192",
+      "gen": "Gen II",
+      "type": "Planta"
+    },
+    {
+      "name": "Quagsire",
+      "num": "#195",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Espeon",
+      "num": "#196",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Umbreon",
+      "num": "#197",
+      "gen": "Gen II",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Slowking",
+      "num": "#199",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Wobbuffet",
+      "num": "#202",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Forretress",
+      "num": "#205",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Steelix",
+      "num": "#208",
+      "gen": "Gen II",
+      "type": "Acero"
+    },
+    {
+      "name": "Granbull",
+      "num": "#210",
+      "gen": "Gen II",
+      "type": "Hada"
+    },
+    {
+      "name": "Scizor",
+      "num": "#212",
+      "gen": "Gen II",
+      "type": "Bicho"
+    },
+    {
+      "name": "Ursaring",
+      "num": "#217",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Magcargo",
+      "num": "#219",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Octillery",
+      "num": "#224",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Raikou",
+      "num": "#243",
+      "gen": "Gen II",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Entei",
+      "num": "#244",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Suicune",
+      "num": "#245",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Lugia",
+      "num": "#249",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Ho-oh",
+      "num": "#250",
+      "gen": "Gen II",
+      "type": "Fuego"
+    },
+    {
+      "name": "Celebi",
+      "num": "#251",
+      "gen": "Gen II",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Houndoom",
+      "num": "#229",
+      "gen": "Gen II",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Kingdra",
+      "num": "#230",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Donphan",
+      "num": "#232",
+      "gen": "Gen II",
+      "type": "Tierra"
+    },
+    {
+      "name": "Hitmontop",
+      "num": "#237",
+      "gen": "Gen II",
+      "type": "Lucha"
+    },
+    {
+      "name": "Blissey",
+      "num": "#242",
+      "gen": "Gen II",
+      "type": "Normal"
+    },
+    {
+      "name": "Tyranitar",
+      "num": "#248",
+      "gen": "Gen II",
+      "type": "Roca"
+    },
+    {
+      "name": "Sceptile",
+      "num": "#254",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Blaziken",
+      "num": "#257",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Swampert",
+      "num": "#260",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Mightyena",
+      "num": "#262",
+      "gen": "Gen III",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Linoone",
+      "num": "#264",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Beautifly",
+      "num": "#267",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Dustox",
+      "num": "#269",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Ludicolo",
+      "num": "#272",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Shiftry",
+      "num": "#275",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Swellow",
+      "num": "#277",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Pelipper",
+      "num": "#279",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Gardevoir",
+      "num": "#282",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Masquerain",
+      "num": "#284",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Breloom",
+      "num": "#286",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Slaking",
+      "num": "#289",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Ninjask",
+      "num": "#291",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Shedinja",
+      "num": "#292",
+      "gen": "Gen III",
+      "type": "Bicho"
+    },
+    {
+      "name": "Exploud",
+      "num": "#295",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Hariyama",
+      "num": "#297",
+      "gen": "Gen III",
+      "type": "Lucha"
+    },
+    {
+      "name": "Aggron",
+      "num": "#306",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Medicham",
+      "num": "#308",
+      "gen": "Gen III",
+      "type": "Lucha"
+    },
+    {
+      "name": "Manectric",
+      "num": "#310",
+      "gen": "Gen III",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Swalot",
+      "num": "#317",
+      "gen": "Gen III",
+      "type": "Veneno"
+    },
+    {
+      "name": "Sharpedo",
+      "num": "#319",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Wailord",
+      "num": "#321",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Camerupt",
+      "num": "#323",
+      "gen": "Gen III",
+      "type": "Fuego"
+    },
+    {
+      "name": "Grumpig",
+      "num": "#326",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Flygon",
+      "num": "#330",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Cacturne",
+      "num": "#332",
+      "gen": "Gen III",
+      "type": "Planta"
+    },
+    {
+      "name": "Altaria",
+      "num": "#334",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Whiscash",
+      "num": "#340",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Crawdaunt",
+      "num": "#342",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Claydol",
+      "num": "#344",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Cradily",
+      "num": "#346",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Armaldo",
+      "num": "#348",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Milotic",
+      "num": "#350",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Banette",
+      "num": "#354",
+      "gen": "Gen III",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Chimecho",
+      "num": "#358",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Glalie",
+      "num": "#362",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Walrein",
+      "num": "#365",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Huntail",
+      "num": "#367",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Gorebyss",
+      "num": "#368",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Salamence",
+      "num": "#373",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Regirock",
+      "num": "#377",
+      "gen": "Gen III",
+      "type": "Roca"
+    },
+    {
+      "name": "Regice",
+      "num": "#378",
+      "gen": "Gen III",
+      "type": "Hielo"
+    },
+    {
+      "name": "Registeel",
+      "num": "#379",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Latias",
+      "num": "#380",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Latios",
+      "num": "#381",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Kyogre",
+      "num": "#382",
+      "gen": "Gen III",
+      "type": "Agua"
+    },
+    {
+      "name": "Groudon",
+      "num": "#383",
+      "gen": "Gen III",
+      "type": "Tierra"
+    },
+    {
+      "name": "Rayquaza",
+      "num": "#384",
+      "gen": "Gen III",
+      "type": "Dragón"
+    },
+    {
+      "name": "Jirachi",
+      "num": "#385",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Deoxys",
+      "num": "#386",
+      "gen": "Gen III",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Torterra",
+      "num": "#389",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Infernape",
+      "num": "#392",
+      "gen": "Gen IV",
+      "type": "Fuego"
+    },
+    {
+      "name": "Empoleon",
+      "num": "#395",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Staraptor",
+      "num": "#398",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Bibarel",
+      "num": "#400",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Kricketune",
+      "num": "#402",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Luxray",
+      "num": "#405",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Roserade",
+      "num": "#407",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Rampardos",
+      "num": "#409",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Bastiodon",
+      "num": "#411",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Wormadam",
+      "num": "#413",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Mothim",
+      "num": "#414",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Vespiquen",
+      "num": "#416",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Floatzel",
+      "num": "#419",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Cherrim",
+      "num": "#421",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Ambipom",
+      "num": "#424",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Drifblim",
+      "num": "#426",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Lopunny",
+      "num": "#428",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Mismagius",
+      "num": "#429",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Honchkrow",
+      "num": "#430",
+      "gen": "Gen IV",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Purugly",
+      "num": "#432",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Skuntank",
+      "num": "#435",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Bronzong",
+      "num": "#437",
+      "gen": "Gen IV",
+      "type": "Acero"
+    },
+    {
+      "name": "Garchomp",
+      "num": "#445",
+      "gen": "Gen IV",
+      "type": "Dragón"
+    },
+    {
+      "name": "Lucario",
+      "num": "#448",
+      "gen": "Gen IV",
+      "type": "Lucha"
+    },
+    {
+      "name": "Hippowdon",
+      "num": "#450",
+      "gen": "Gen IV",
+      "type": "Tierra"
+    },
+    {
+      "name": "Drapion",
+      "num": "#452",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Uxie",
+      "num": "#480",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Mesprit",
+      "num": "#481",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Azelf",
+      "num": "#482",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Dialga",
+      "num": "#483",
+      "gen": "Gen IV",
+      "type": "Acero"
+    },
+    {
+      "name": "Palkia",
+      "num": "#484",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Heatran",
+      "num": "#485",
+      "gen": "Gen IV",
+      "type": "Fuego"
+    },
+    {
+      "name": "Regigigas",
+      "num": "#486",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Giratina",
+      "num": "#487",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Cresselia",
+      "num": "#488",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Phione",
+      "num": "#489",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Manaphy",
+      "num": "#490",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Darkrai",
+      "num": "#491",
+      "gen": "Gen IV",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Shaymin",
+      "num": "#492",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Arceus",
+      "num": "#493",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Victini",
+      "num": "#494",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Lumineon",
+      "num": "#457",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Abomasnow",
+      "num": "#460",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Weavile",
+      "num": "#461",
+      "gen": "Gen IV",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Magnezone",
+      "num": "#462",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Lickilicky",
+      "num": "#463",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Rhyperior",
+      "num": "#464",
+      "gen": "Gen IV",
+      "type": "Tierra"
+    },
+    {
+      "name": "Tangrowth",
+      "num": "#465",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Electivire",
+      "num": "#466",
+      "gen": "Gen IV",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Magmortar",
+      "num": "#467",
+      "gen": "Gen IV",
+      "type": "Fuego"
+    },
+    {
+      "name": "Togekiss",
+      "num": "#468",
+      "gen": "Gen IV",
+      "type": "Hada"
+    },
+    {
+      "name": "Yanmega",
+      "num": "#469",
+      "gen": "Gen IV",
+      "type": "Bicho"
+    },
+    {
+      "name": "Leafeon",
+      "num": "#470",
+      "gen": "Gen IV",
+      "type": "Planta"
+    },
+    {
+      "name": "Glaceon",
+      "num": "#471",
+      "gen": "Gen IV",
+      "type": "Hielo"
+    },
+    {
+      "name": "Gliscor",
+      "num": "#472",
+      "gen": "Gen IV",
+      "type": "Tierra"
+    },
+    {
+      "name": "Porygon-z",
+      "num": "#474",
+      "gen": "Gen IV",
+      "type": "Normal"
+    },
+    {
+      "name": "Gallade",
+      "num": "#475",
+      "gen": "Gen IV",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Probopass",
+      "num": "#476",
+      "gen": "Gen IV",
+      "type": "Roca"
+    },
+    {
+      "name": "Dusknoir",
+      "num": "#477",
+      "gen": "Gen IV",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Froslass",
+      "num": "#478",
+      "gen": "Gen IV",
+      "type": "Hielo"
+    },
+    {
+      "name": "Serperior",
+      "num": "#497",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Emboar",
+      "num": "#500",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Samurott",
+      "num": "#503",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Watchog",
+      "num": "#505",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Stoutland",
+      "num": "#508",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Liepard",
+      "num": "#510",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Simisage",
+      "num": "#512",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Simisear",
+      "num": "#514",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Simipour",
+      "num": "#516",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Musharna",
+      "num": "#518",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Unfezant",
+      "num": "#521",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Zebstrika",
+      "num": "#523",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Gigalith",
+      "num": "#526",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Swoobat",
+      "num": "#528",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Excadrill",
+      "num": "#530",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Conkeldurr",
+      "num": "#534",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Seismitoad",
+      "num": "#537",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Leavanny",
+      "num": "#542",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Scolipede",
+      "num": "#545",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Whimsicott",
+      "num": "#547",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Lilligant",
+      "num": "#549",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Krookodile",
+      "num": "#553",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Darmanitan",
+      "num": "#555",
+      "gen": "Gen V",
+      "type": "Fuego"
+    },
+    {
+      "name": "Crustle",
+      "num": "#558",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Scrafty",
+      "num": "#560",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Carracosta",
+      "num": "#565",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Archeops",
+      "num": "#567",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Garbodor",
+      "num": "#569",
+      "gen": "Gen V",
+      "type": "Veneno"
+    },
+    {
+      "name": "Zoroark",
+      "num": "#571",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Cinccino",
+      "num": "#573",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Gothitelle",
+      "num": "#576",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Reuniclus",
+      "num": "#579",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Swanna",
+      "num": "#581",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Vanilluxe",
+      "num": "#584",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Sawsbuck",
+      "num": "#586",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Escavalier",
+      "num": "#589",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Amoonguss",
+      "num": "#591",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Jellicent",
+      "num": "#593",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Galvantula",
+      "num": "#596",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Ferrothorn",
+      "num": "#598",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Eelektross",
+      "num": "#604",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Beheeyem",
+      "num": "#606",
+      "gen": "Gen V",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Cobalion",
+      "num": "#638",
+      "gen": "Gen V",
+      "type": "Acero"
+    },
+    {
+      "name": "Terrakion",
+      "num": "#639",
+      "gen": "Gen V",
+      "type": "Roca"
+    },
+    {
+      "name": "Virizion",
+      "num": "#640",
+      "gen": "Gen V",
+      "type": "Planta"
+    },
+    {
+      "name": "Tornadus",
+      "num": "#641",
+      "gen": "Gen V",
+      "type": "Volador"
+    },
+    {
+      "name": "Thundurus",
+      "num": "#642",
+      "gen": "Gen V",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Reshiram",
+      "num": "#643",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Zekrom",
+      "num": "#644",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Landorus",
+      "num": "#645",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Kyurem",
+      "num": "#646",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Keldeo",
+      "num": "#647",
+      "gen": "Gen V",
+      "type": "Agua"
+    },
+    {
+      "name": "Meloetta",
+      "num": "#648",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Genesect",
+      "num": "#649",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Haxorus",
+      "num": "#612",
+      "gen": "Gen V",
+      "type": "Dragón"
+    },
+    {
+      "name": "Beartic",
+      "num": "#614",
+      "gen": "Gen V",
+      "type": "Hielo"
+    },
+    {
+      "name": "Accelgor",
+      "num": "#617",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Golurk",
+      "num": "#623",
+      "gen": "Gen V",
+      "type": "Tierra"
+    },
+    {
+      "name": "Bisharp",
+      "num": "#625",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Braviary",
+      "num": "#628",
+      "gen": "Gen V",
+      "type": "Normal"
+    },
+    {
+      "name": "Mandibuzz",
+      "num": "#630",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Hydreigon",
+      "num": "#635",
+      "gen": "Gen V",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Volcarona",
+      "num": "#637",
+      "gen": "Gen V",
+      "type": "Bicho"
+    },
+    {
+      "name": "Chesnaught",
+      "num": "#652",
+      "gen": "Gen VI",
+      "type": "Planta"
+    },
+    {
+      "name": "Delphox",
+      "num": "#655",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Greninja",
+      "num": "#658",
+      "gen": "Gen VI",
+      "type": "Agua"
+    },
+    {
+      "name": "Diggersby",
+      "num": "#660",
+      "gen": "Gen VI",
+      "type": "Normal"
+    },
+    {
+      "name": "Talonflame",
+      "num": "#663",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Pyroar",
+      "num": "#668",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Florges",
+      "num": "#671",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Gogoat",
+      "num": "#673",
+      "gen": "Gen VI",
+      "type": "Planta"
+    },
+    {
+      "name": "Pangoro",
+      "num": "#675",
+      "gen": "Gen VI",
+      "type": "Lucha"
+    },
+    {
+      "name": "Meowstic",
+      "num": "#678",
+      "gen": "Gen VI",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Aegislash",
+      "num": "#681",
+      "gen": "Gen VI",
+      "type": "Acero"
+    },
+    {
+      "name": "Aromatisse",
+      "num": "#683",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Slurpuff",
+      "num": "#685",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Xerneas",
+      "num": "#716",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Yveltal",
+      "num": "#717",
+      "gen": "Gen VI",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Zygarde",
+      "num": "#718",
+      "gen": "Gen VI",
+      "type": "Dragón"
+    },
+    {
+      "name": "Diancie",
+      "num": "#719",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Hoopa",
+      "num": "#720",
+      "gen": "Gen VI",
+      "type": "Psíquico"
+    },
+    {
+      "name": "Volcanion",
+      "num": "#721",
+      "gen": "Gen VI",
+      "type": "Fuego"
+    },
+    {
+      "name": "Barbaracle",
+      "num": "#689",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Dragalge",
+      "num": "#691",
+      "gen": "Gen VI",
+      "type": "Veneno"
+    },
+    {
+      "name": "Clawitzer",
+      "num": "#693",
+      "gen": "Gen VI",
+      "type": "Agua"
+    },
+    {
+      "name": "Heliolisk",
+      "num": "#695",
+      "gen": "Gen VI",
+      "type": "Eléctrico"
+    },
+    {
+      "name": "Aurorus",
+      "num": "#699",
+      "gen": "Gen VI",
+      "type": "Roca"
+    },
+    {
+      "name": "Sylveon",
+      "num": "#700",
+      "gen": "Gen VI",
+      "type": "Hada"
+    },
+    {
+      "name": "Goodra",
+      "num": "#706",
+      "gen": "Gen VI",
+      "type": "Dragón"
+    },
+    {
+      "name": "Trevenant",
+      "num": "#709",
+      "gen": "Gen VI",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Gourgeist",
+      "num": "#711",
+      "gen": "Gen VI",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Avalugg",
+      "num": "#713",
+      "gen": "Gen VI",
+      "type": "Hielo"
+    },
+    {
+      "name": "Noivern",
+      "num": "#715",
+      "gen": "Gen VI",
+      "type": "Volador"
+    },
+    {
+      "name": "Golem",
+      "num": "#076",
+      "gen": "Gen I",
+      "type": "Roca"
+    },
+    {
+      "name": "Mantine",
+      "num": "#226",
+      "gen": "Gen II",
+      "type": "Agua"
+    },
+    {
+      "name": "Delcatty",
+      "num": "#301",
+      "gen": "Gen III",
+      "type": "Normal"
+    },
+    {
+      "name": "Metagross",
+      "num": "#376",
+      "gen": "Gen III",
+      "type": "Acero"
+    },
+    {
+      "name": "Gastrodon",
+      "num": "#423",
+      "gen": "Gen IV",
+      "type": "Agua"
+    },
+    {
+      "name": "Toxicroak",
+      "num": "#454",
+      "gen": "Gen IV",
+      "type": "Veneno"
+    },
+    {
+      "name": "Mamoswine",
+      "num": "#473",
+      "gen": "Gen IV",
+      "type": "Hielo"
+    },
+    {
+      "name": "Cofagrigus",
+      "num": "#563",
+      "gen": "Gen V",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Klinklang",
+      "num": "#601",
+      "gen": "Gen V",
+      "type": "Acero"
+    },
+    {
+      "name": "Chandelure",
+      "num": "#609",
+      "gen": "Gen V",
+      "type": "Fantasma"
+    },
+    {
+      "name": "Mienshao",
+      "num": "#620",
+      "gen": "Gen V",
+      "type": "Lucha"
+    },
+    {
+      "name": "Vivillon",
+      "num": "#666",
+      "gen": "Gen VI",
+      "type": "Bicho"
+    },
+    {
+      "name": "Malamar",
+      "num": "#687",
+      "gen": "Gen VI",
+      "type": "Siniestro"
+    },
+    {
+      "name": "Tyrantrum",
+      "num": "#697",
+      "gen": "Gen VI",
+      "type": "Roca"
+    }
+  ]
+};
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  const speciesLookup = {};
+  ['bronce', 'plata', 'oro'].forEach(tier => {
+    pools[tier].forEach(p => {
+      const idNum = parseInt(p.num.replace('#', ''), 10);
+      speciesLookup[idNum] = p;
+    });
+  });
+
+  const tipos = ['Acero', 'Agua', 'Bicho', 'Dragón', 'Eléctrico', 'Fantasma', 'Fuego', 'Hada', 'Hielo', 'Lucha', 'Normal', 'Planta', 'Psíquico', 'Roca', 'Siniestro', 'Tierra', 'Veneno', 'Volador'];
+  const missions = tipos.map(t => ({
+      id: `m_${t.toLowerCase()}`,
+      title: `Maestro ${t}`,
+      desc: `Atrapa 10 Pokémon de tipo ${t}.`,
+      condition: (s) => s.types[t] >= 10,
+      rewardTier: 'aleatorio',
+      rewardQty: 1,
+      rewardName: 'Tirada Aleatoria'
+  }));
+  
+  missions.push({
+      id: 'm_abecedario',
+      title: 'El Abecedario Pokémon',
+      desc: 'Atrapa al menos un Pokémon que empiece por cada letra (A-Z).',
+      condition: (s) => s.hasAlphabet,
+      rewardType: 'item',
+      rewardId: 645, // Ability Capsule
+      rewardQty: 3,
+      rewardName: 'Cápsulas Habilidad'
+  });
+
+  let completedMissions = JSON.parse(localStorage.getItem('pokegacha_missions')) || [];
+  let bonusPulls = JSON.parse(localStorage.getItem('pokegacha_bonus_pulls')) || { bronce: 0, plata: 0, oro: 0, aleatorio: 0 };
+  let missionStats = { types: {}, hasSeenShiny: false, hasBeatenLeague: false, hasAlphabet: false };
+
+  // --- DAILY MISSION LOGIC ---
+  const dailyMissionsPool = [];
+  const allTypesArr = ['Acero', 'Agua', 'Bicho', 'Dragón', 'Eléctrico', 'Fantasma', 'Fuego', 'Hada', 'Hielo', 'Lucha', 'Normal', 'Planta', 'Psíquico', 'Roca', 'Siniestro', 'Tierra', 'Veneno', 'Volador'];
+  const allGensArr = ['Gen I', 'Gen II', 'Gen III', 'Gen IV', 'Gen V', 'Gen VI'];
+  const vowels = ['A', 'E', 'I', 'O', 'U'];
+  
+  allTypesArr.forEach(t => dailyMissionsPool.push({ desc: `Atrapa cualquier Pokémon de tipo <strong style="color:#A78BFA">${t}</strong>.`, check: p => p.type === t }));
+  allGensArr.forEach(g => dailyMissionsPool.push({ desc: `Atrapa un Pokémon originario de la <strong style="color:#A78BFA">${g}</strong>.`, check: p => p.gen === g }));
+  vowels.forEach(v => dailyMissionsPool.push({ desc: `Atrapa un Pokémon cuyo nombre empiece por la vocal <strong style="color:#A78BFA">${v}</strong>.`, check: p => p.name.toUpperCase().startsWith(v) }));
+  vowels.forEach(v => dailyMissionsPool.push({ desc: `Atrapa un Pokémon cuyo nombre termine en la vocal <strong style="color:#A78BFA">${v}</strong>.`, check: p => p.name.toUpperCase().endsWith(v) }));
+  
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon con número de Pokédex <strong style="color:#A78BFA">Par</strong>.`, check: p => parseInt(p.num.replace('#',''), 10) % 2 === 0 });
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon con número de Pokédex <strong style="color:#A78BFA">Impar</strong>.`, check: p => parseInt(p.num.replace('#',''), 10) % 2 !== 0 });
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon cuyo número de Pokédex termine en <strong style="color:#A78BFA">0</strong>.`, check: p => parseInt(p.num.replace('#',''), 10) % 10 === 0 });
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon cuyo número de Pokédex termine en <strong style="color:#A78BFA">5</strong>.`, check: p => parseInt(p.num.replace('#',''), 10) % 10 === 5 });
+  
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon con un nombre largo (<strong style="color:#A78BFA">9 o más letras</strong>).`, check: p => p.name.length >= 9 });
+  dailyMissionsPool.push({ desc: `Atrapa un Pokémon con un nombre corto (<strong style="color:#A78BFA">5 letras o menos</strong>).`, check: p => p.name.length <= 5 });
+
+  // 18 combinations of Gen + Type (deterministic generation)
+  allGensArr.forEach((g, i) => {
+    for (let j = 0; j < 3; j++) {
+      const t = allTypesArr[(i * 3 + j) % allTypesArr.length];
+      dailyMissionsPool.push({ desc: `Atrapa un Pokémon de tipo <strong style="color:#A78BFA">${t}</strong> de la <strong style="color:#A78BFA">${g}</strong>.`, check: p => p.type === t && p.gen === g });
+    }
+  });
+
+  allTypesArr.forEach(t => {
+      dailyMissionsPool.push({ desc: `Atrapa un Pokémon de tipo <strong style="color:#A78BFA">${t}</strong> que empiece por <strong style="color:#A78BFA">Vocal</strong>.`, check: p => p.type === t && /^[AEIOU]/i.test(p.name) });
+      dailyMissionsPool.push({ desc: `Atrapa un Pokémon de tipo <strong style="color:#A78BFA">${t}</strong> que empiece por <strong style="color:#A78BFA">Consonante</strong>.`, check: p => p.type === t && /^[^AEIOU]/i.test(p.name) });
+  });
+
+  const validDailyMissions = dailyMissionsPool.filter(mission => {
+      return Object.values(speciesLookup).some(p => mission.check(p));
+  });
+
+  const hardcoreMissionsPool = [
+      "Mata a 5 Pokémon iniciales y luego atrapa al sexto que te encuentres.",
+      "Derrota a 10 Pokémon de tipo Agua seguidos, luego atrapa al siguiente.",
+      "Sobrevive a un combate dejando a tu Pokémon a menos de 5 PS y atrapa al siguiente salvaje.",
+      "Mata a 5 Pokémon que resistan tu tipo principal y luego atrapa uno.",
+      "Encuentra y debilita a 3 Pokémon del mismo tipo seguidos, y atrapa al cuarto.",
+      "Usa solo ataques no eficaces para debilitar a 3 Pokémon, luego atrapa uno.",
+      "Debilita a 5 Pokémon seguidos sin usar ningún objeto de curación, y luego atrapa al sexto.",
+      "Gana 3 combates seguidos usando solo el primer movimiento de tu Pokémon, y luego atrapa uno.",
+      "Cambia de Pokémon en cada turno durante 3 combates salvajes y gánalos, luego atrapa uno.",
+      "Mata a 5 Pokémon salvajes usando solo ataques de estado o daño indirecto, luego atrapa uno.",
+      "Derrota a 3 Pokémon que te saquen más de 3 niveles de ventaja, luego atrapa al siguiente.",
+      "Envenena, quema o paraliza a 5 Pokémon salvajes antes de debilitarlos, luego atrapa uno.",
+      "Mata a un Pokémon salvaje en el primer turno 5 veces seguidas, luego atrapa al sexto.",
+      "Esquiva o haz que fallen 3 ataques del rival en un mismo combate, luego atrapa al siguiente.",
+      "Huye de 10 combates seguidos y atrapa al Pokémon del combate número 11.",
+      "Mata a 4 Pokémon usando el mismo movimiento de daño repetidamente, luego atrapa uno.",
+      "Derrota a 3 Pokémon de tipo Acero o Roca con ataques físicos no eficaces, luego atrapa uno.",
+      "Debilita a 5 Pokémon de tipo Volador usando solo ataques de tipo Tierra (si puedes) o Lucha, luego atrapa uno.",
+      "Encuentra 3 Pokémon que pesen más que el tuyo y derrótalos, luego atrapa uno.",
+      "Derrota a 5 Pokémon salvajes sin recibir ni un solo punto de daño, luego atrapa al sexto.",
+      "Permite que un Pokémon salvaje se boostee (ej: Danza Espada) 3 veces y luego derrótalo, para después atrapar uno.",
+      "Mata a 5 Pokémon usando un Pokémon tuyo que tenga desventaja de tipo, luego atrapa uno.",
+      "Acaba con 3 Pokémon salvajes usando solo un movimiento que tenga 60 o menos de potencia, luego atrapa uno.",
+      "Derrota a 3 Pokémon de tipo Normal usando solo ataques tipo Fantasma (si puedes) u otro tipo ineficaz, luego atrapa uno.",
+      "Usa Protección/Detección con éxito 3 veces seguidas en un combate, luego gana y atrapa al siguiente.",
+      "Mata a 5 Pokémon mientras el tuyo está paralizado, envenenado o quemado, luego atrapa al sexto.",
+      "Reduce a -6 alguna estadística de un Pokémon salvaje y luego mátalo, para después atrapar al siguiente.",
+      "Debilita a 3 Pokémon evolucionados en estado salvaje, luego atrapa a un primera fase.",
+      "Gana un combate salvaje usando un Pokémon que solo tenga 1 movimiento con PP, luego atrapa uno.",
+      "Mata a 5 Pokémon de tipo Bicho y 5 de tipo Planta, luego atrapa al primer tipo Fuego que veas (u otro si no sale)."
+  ];
+
+  const todayStr = new Date().toDateString();
+  let dailyState = JSON.parse(localStorage.getItem('pokegacha_daily')) || { date: '' };
+  
+  if (dailyState.date !== todayStr) {
+    const randomIndex = Math.floor(Math.random() * validDailyMissions.length);
+    dailyState = {
+        date: todayStr,
+        missionIndex: randomIndex,
+        status: 'pending', // pending, active, completed, failed
+        timerEnd: null,
+        baseline: []
+    };
+    
+    // 30% chance for hardcore mission
+    if (Math.random() < 0.30) {
+        dailyState.hardcoreMission = hardcoreMissionsPool[Math.floor(Math.random() * hardcoreMissionsPool.length)];
+        dailyState.hardcoreStatus = 'pending';
+        dailyState.hardcoreTimerEnd = null;
+        dailyState.hardcoreBaseline = [];
+    } else {
+        dailyState.hardcoreMission = null;
+        dailyState.hardcoreStatus = 'none';
+    }
+    
+    localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+  } else {
+    // Para usuarios antiguos que no tenían hardcoreStatus en su localStorage
+    if (dailyState.hardcoreStatus === undefined) {
+        dailyState.hardcoreMission = null;
+        dailyState.hardcoreStatus = 'none';
+        localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+    }
+  }
+  
+  const currentDailyMission = validDailyMissions[dailyState.missionIndex];
+
+  let dailyTimerInterval = null;
+
+  function renderDailyMission() {
+    document.getElementById('daily-desc').innerHTML = `
+      <div style="margin-bottom: 12px; font-size: 18px;">
+        <strong>Objetivo:</strong> ${currentDailyMission.desc}
+      </div>
+      <div style="margin-bottom: 12px; font-size: 14px; color: #D1D5DB; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px;">
+        <strong style="color: #FBBF24;">📜 Reglas del Desafío:</strong><br>
+        1. Sube tu partida primero para establecer un Punto de Control de tu Pokédex.<br>
+        2. Inicia el temporizador. Tienes 10 minutos reales (no se puede pausar).<br>
+        3. Ve al juego, atrapa un Pokémon NUEVO que cumpla el objetivo y guarda partida.<br>
+        4. Vuelve a subir la partida aquí antes de que el reloj llegue a 00:00.
+      </div>
+      <div style="font-size: 15px; color: #34D399; font-weight: bold; margin-bottom: 8px;">
+        🎁 Recompensa: ¡Consigues el permiso para usar este Pokémon como encuentro extra en tu Locke!
+      </div>
+    `;
+    
+    const badge = document.getElementById('daily-status-badge');
+    const controls = document.getElementById('daily-controls');
+    
+    clearInterval(dailyTimerInterval);
+
+    if (dailyState.status === 'completed') {
+        badge.textContent = '¡COMPLETADA!';
+        badge.style.color = '#34D399';
+        controls.innerHTML = `<div style="color: #34D399; font-weight: bold;">¡Enhorabuena! Has atrapado al objetivo a tiempo. Tienes permiso para usar tu nuevo Pokémon en el Locke.</div>`;
+    } else if (dailyState.status === 'failed') {
+        badge.textContent = 'FALLIDA';
+        badge.style.color = '#EF4444';
+        controls.innerHTML = `<div style="color: #EF4444;">El tiempo se agotó. Vuelve mañana para un nuevo desafío.</div>`;
+    } else if (dailyState.status === 'active') {
+        badge.textContent = 'EN CURSO';
+        badge.style.color = '#FBBF24';
+        controls.innerHTML = `
+            <div style="font-size: 32px; font-family: monospace; font-weight: bold; text-align: center; color: #FBBF24;" id="daily-timer-display">10:00</div>
+            <div style="text-align:center; font-size:13px; color:var(--text-muted); margin-top:8px;">Corre al juego, atrápalo, guarda partida y súbela aquí antes de que el tiempo acabe.</div>
+        `;
+        dailyTimerInterval = setInterval(updateDailyTimer, 1000);
+        updateDailyTimer();
+    } else {
+        // Pending
+        badge.textContent = 'DISPONIBLE';
+        badge.style.color = 'var(--text-muted)';
+        if (!saveLoaded) {
+            controls.innerHTML = `<div style="color:var(--text-muted); font-size:14px; text-align:center; background:rgba(0,0,0,0.2); padding:10px; border-radius:8px;">Paso 1: Sube tu archivo main actual primero para establecer tu Punto de Control.</div>`;
+        } else {
+            controls.innerHTML = `<button class="pull-btn" style="background:var(--accent-primary); border:none;" onclick="startDailyMission()">¡Iniciar Temporizador (10:00)!</button>`;
+        }
+    }
+    
+    // HARDCORE MISSION RENDER
+    const hcContainer = document.getElementById('hardcore-card-container');
+    if (dailyState.hardcoreMission && dailyState.hardcoreStatus !== 'none') {
+        clearInterval(hardcoreTimerInterval);
+        
+        let badgeHc = '';
+        let controlsHc = '';
+        if (dailyState.hardcoreStatus === 'completed') {
+            badgeHc = '<span style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; color: #34D399;">¡COMPLETADA!</span>';
+            controlsHc = `<div style="color: #34D399; font-weight: bold;">¡Brutal! Honor y Gloria. Tienes tu nuevo Pokémon extra.</div>`;
+        } else if (dailyState.hardcoreStatus === 'failed') {
+            badgeHc = '<span style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; color: #EF4444;">FALLIDA</span>';
+            controlsHc = `<div style="color: #EF4444;">No pudiste con la presión. Suerte la próxima vez.</div>`;
+        } else if (dailyState.hardcoreStatus === 'active') {
+            badgeHc = '<span style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; color: #FBBF24;">EN CURSO</span>';
+            controlsHc = `
+                <div style="font-size: 32px; font-family: monospace; font-weight: bold; text-align: center; color: #FBBF24;" id="hardcore-timer-display">20:00</div>
+                <div style="text-align:center; font-size:13px; color:var(--text-muted); margin-top:8px;">Cumple el reto bajo tu propio honor y luego captura a la recompensa antes de que acabe el tiempo.</div>
+            `;
+            hardcoreTimerInterval = setInterval(updateHardcoreTimer, 1000);
+            updateHardcoreTimer();
+        } else {
+            badgeHc = '<span style="background: rgba(255,255,255,0.1); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold;">DISPONIBLE</span>';
+            if (!saveLoaded) {
+                controlsHc = `<div style="color:var(--text-muted); font-size:14px; text-align:center; background:rgba(0,0,0,0.2); padding:10px; border-radius:8px;">Sube tu partida primero para establecer tu Punto de Control.</div>`;
+            } else {
+                controlsHc = `<button class="pull-btn" style="background:#EF4444; border:none;" onclick="startHardcoreMission()">¡Iniciar Temporizador Hardcore (20:00)!</button>`;
+            }
+        }
+
+        hcContainer.innerHTML = `
+          <div class="daily-mission-card" style="background: rgba(239, 68, 68, 0.1); border: 1px solid #EF4444; border-radius: 12px; padding: 20px; margin-bottom: 30px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+              <h3 style="margin:0; color:#EF4444; font-size: 20px;">🚨 Misión Extra Hardcore (20 Minutos)</h3>
+              ${badgeHc}
+            </div>
+            <div style="margin-bottom: 12px; font-size: 16px;">
+              <strong>Reto (Sistema de Honor):</strong> ${dailyState.hardcoreMission}
+            </div>
+            <div style="margin-bottom: 12px; font-size: 14px; color: #D1D5DB; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 8px;">
+                <strong style="color: #FBBF24;">📜 Reglas:</strong><br>
+                1. Sube la partida para el Punto de Control.<br>
+                2. Inicia el reloj de 20 minutos (no se puede pausar).<br>
+                3. ¡Cumple el reto bajo tu propia honestidad! Cuando acabes, atrapa a la recompensa (cualquier Pokémon que salga).<br>
+                4. Guarda y sube partida antes de que acabe el tiempo. Comprobaremos que hayas atrapado al menos 1 Pokémon nuevo.
+            </div>
+            <div id="hardcore-controls">${controlsHc}</div>
+          </div>
+        `;
+    } else {
+        hcContainer.innerHTML = '';
+    }
+  }
+
+  function startDailyMission() {
+    if (!saveLoaded) return;
+    const confirmStart = confirm("¿Estás en el juego listo para capturar?\nUna vez que inicies el temporizador, NO podrás pausarlo.");
+    if (!confirmStart) return;
+
+    dailyState.status = 'active';
+    dailyState.timerEnd = Date.now() + 10 * 60 * 1000;
+    dailyState.baseline = SaveManager.getCaughtSpecies();
+    localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+    renderDailyMission();
+  }
+
+  function updateDailyTimer() {
+    if (dailyState.status !== 'active') return;
+    
+    const now = Date.now();
+    const remainingMs = dailyState.timerEnd - now;
+    
+    if (remainingMs <= 0) {
+        clearInterval(dailyTimerInterval);
+        dailyState.status = 'failed';
+        localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+        renderDailyMission();
+        showToast("El tiempo de la misión diaria se ha agotado. ¡Suerte mañana!");
+        return;
+    }
+    
+    const mins = Math.floor(remainingMs / 60000);
+    const secs = Math.floor((remainingMs % 60000) / 1000);
+    const display = document.getElementById('daily-timer-display');
+    if (display) {
+        display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+  }
+
+  let hardcoreTimerInterval = null;
+
+  function startHardcoreMission() {
+    if (!saveLoaded) return;
+    const confirmStart = confirm("¿Estás listo para el reto HARDCORE?\nTienes 20 minutos que NO se pueden pausar.");
+    if (!confirmStart) return;
+
+    dailyState.hardcoreStatus = 'active';
+    dailyState.hardcoreTimerEnd = Date.now() + 20 * 60 * 1000;
+    dailyState.hardcoreBaseline = SaveManager.getCaughtSpecies();
+    localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+    renderDailyMission();
+  }
+
+  function updateHardcoreTimer() {
+    if (dailyState.hardcoreStatus !== 'active') return;
+    
+    const now = Date.now();
+    const remainingMs = dailyState.hardcoreTimerEnd - now;
+    
+    if (remainingMs <= 0) {
+        clearInterval(hardcoreTimerInterval);
+        dailyState.hardcoreStatus = 'failed';
+        localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+        renderDailyMission();
+        showToast("El tiempo de la Misión Hardcore se ha agotado. Misión fallida.");
+        return;
+    }
+    
+    const mins = Math.floor(remainingMs / 60000);
+    const secs = Math.floor((remainingMs % 60000) / 1000);
+    const display = document.getElementById('hardcore-timer-display');
+    if (display) {
+        display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+  }
+
+  // Hacer que renderDailyMission y startDailyMission sean accesibles
+  window.startDailyMission = startDailyMission;
+  window.startHardcoreMission = startHardcoreMission;
+  // --- END DAILY MISSION LOGIC ---
+
+  // --- MUSIC TAB LOGIC ---
+  const musicList = [
+    { id: 'gym1', title: 'Líder de Gimnasio 1', src: 'audio/Lider1.mp3', reqBadges: 0 },
+    { id: 'gym2', title: 'Líder de Gimnasio 2', src: 'audio/Lider2.mp3', reqBadges: 1 },
+    { id: 'gym3', title: 'Líder de Gimnasio 3', src: 'audio/Lider3.mp3', reqBadges: 2 },
+    { id: 'gym4', title: 'Líder de Gimnasio 4', src: 'audio/Lider4.mp3', reqBadges: 3 },
+    { id: 'gym5', title: 'Líder de Gimnasio 5', src: 'audio/Lider5.mp3', reqBadges: 4 },
+    { id: 'gym6', title: 'Líder de Gimnasio 6', src: 'audio/Lider6.mp3', reqBadges: 5 },
+    { id: 'gym7', title: 'Líder de Gimnasio 7', src: 'audio/Lider7.mp3', reqBadges: 6 },
+    { id: 'gym8', title: 'Líder de Gimnasio 8', src: 'audio/Lider8.mp3', reqBadges: 7 },
+    { id: 'elite1', title: 'Alto Mando 1', src: 'audio/AltoMando1.mp3', reqBadges: 8 },
+    { id: 'elite2', title: 'Alto Mando 2', src: 'audio/AltoMando2.mp3', reqBadges: 8 },
+    { id: 'elite3', title: 'Alto Mando 3', src: 'audio/AltoMando3.mp3', reqBadges: 8 },
+    { id: 'elite4', title: 'Alto Mando 4', src: 'audio/AltoMando4.mp3', reqBadges: 8 },
+    { id: 'champ', title: 'Campeón', src: 'audio/Campeon.mp3', reqBadges: 8 }
+  ];
+
+  function renderMusicTab() {
+    const container = document.getElementById('music-container');
+    container.innerHTML = '';
+    
+    // MODO PRUEBAS: Cambia esto a 'false' cuando vayas a jugar de verdad para que se bloqueen.
+    const DEBUG_UNLOCK_ALL = true; 
+
+    musicList.forEach(m => {
+        const isUnlocked = medallas >= m.reqBadges || DEBUG_UNLOCK_ALL;
+        
+        if (isUnlocked) {
+            container.innerHTML += `
+                <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 16px;">
+                    <div style="width: 48px; height: 48px; background: rgba(0,0,0,0.3); border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 24px; color: var(--text-muted); font-weight: bold; border: 1px solid rgba(255,255,255,0.1);">?</div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; font-size: 15px; margin-bottom: 8px; color: var(--text-main);">${m.title}</div>
+                        <audio controls loop style="width: 100%; height: 32px;" onplay="pauseOthers(this)">
+                            <source src="${m.src}" type="audio/mpeg">
+                        </audio>
+                    </div>
+                </div>
+            `;
+        } else {
+            container.innerHTML += `
+                <div style="background: rgba(0,0,0,0.2); border: 1px dashed rgba(255,255,255,0.05); border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 16px; opacity: 0.5;">
+                    <div style="width: 48px; height: 48px; background: rgba(0,0,0,0.5); border-radius: 8px; display: flex; justify-content: center; align-items: center; font-size: 20px; color: rgba(255,255,255,0.2);">🔒</div>
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600; font-size: 15px; margin-bottom: 8px; color: rgba(255,255,255,0.3);">${m.title} <span style="font-size: 12px; font-weight: 400;">(Requiere ${m.reqBadges} medallas)</span></div>
+                        <div style="background: rgba(0,0,0,0.3); height: 32px; border-radius: 99px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.2); font-size: 12px;">Sube tu partida para desbloquear</div>
+                    </div>
+                </div>
+            `;
+        }
+    });
+  }
+
+  function pauseOthers(currentAudio) {
+      document.querySelectorAll('audio').forEach(audio => {
+          if (audio !== currentAudio) {
+              audio.pause();
+          }
+      });
+  }
+
+  window.pauseOthers = pauseOthers;
+  // --- END MUSIC TAB LOGIC ---
+
+  function renderMissions() {
+    const container = document.getElementById('missions-container');
+    container.innerHTML = '';
+    
+    missions.forEach(m => {
+        const isCompleted = completedMissions.includes(m.id);
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.style.opacity = isCompleted ? '0.6' : '1';
+        div.style.border = isCompleted ? '1px solid #34D399' : '1px solid rgba(255,255,255,0.05)';
+        
+        div.innerHTML = `
+            <div style="flex: 1;">
+                <div style="font-weight: 600; color: ${isCompleted ? '#34D399' : '#fff'}; font-size: 16px;">${m.title} ${isCompleted ? '✓' : ''}</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">${m.desc}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 12px; color: var(--text-muted);">Recompensa</div>
+                <div style="font-weight: bold; color: var(--color-${m.rewardTier || 'aleatorio'});">+${m.rewardQty} ${m.rewardName}</div>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+  }
+  
+  // Render inicial
+  renderMissions();
+
+  function evaluateMissions() {
+    let newItems = 0;
+    let newTickets = 0;
+    let saveModified = false;
+
+    missions.forEach(m => {
+        if (!completedMissions.includes(m.id) && m.condition(missionStats)) {
+            completedMissions.push(m.id);
+            
+            if (m.rewardType === 'item') {
+                const title = "Mision: " + m.title.substring(0, 20);
+                if (SaveManager.injectItem(m.rewardId, m.rewardQty, title)) {
+                    saveModified = true;
+                    newItems += m.rewardQty;
+                }
+            } else {
+                bonusPulls[m.rewardTier] = (bonusPulls[m.rewardTier] || 0) + m.rewardQty;
+                newTickets += m.rewardQty;
+            }
+        }
+    });
+    
+    if (newItems > 0 || newTickets > 0) {
+        localStorage.setItem('pokegacha_missions', JSON.stringify(completedMissions));
+        localStorage.setItem('pokegacha_bonus_pulls', JSON.stringify(bonusPulls));
+        
+        let msg = "¡Has completado nuevas misiones!\n";
+        if (newTickets > 0) msg += `- Has ganado ${newTickets} tirada(s) del Gacha Aleatorio.\n`;
+        if (newItems > 0) msg += `- Se han inyectado objetos de recompensa en tu archivo main.\n`;
+        
+        showToast(msg);
+        
+        if (saveModified) {
+            SaveManager.downloadSave();
+        }
+    }
+    
+    renderMissions();
+  }
+
+  // Calcular las estadísticas de tiradas según medallas
+  function getTierStats() {
+    const mBronce = Math.min(medallas, 3);
+    const mPlata = Math.max(0, Math.min(medallas - 3, 3));
+    const mOro = Math.max(0, Math.min(medallas - 6, 2));
+
+    const dispBronce = (mBronce * 1) + (bonusPulls.bronce || 0) - pullsGastados.bronce;
+    const dispPlata = (mPlata * 1) + (bonusPulls.plata || 0) - pullsGastados.plata;
+    const dispOro = (mOro * 1) + (bonusPulls.oro || 0) - pullsGastados.oro;
+
+    const s = {
+      bronce: { totales: (mBronce * 1) + (bonusPulls.bronce || 0), gastados: pullsGastados.bronce, activos: (medallas >= 1 && medallas <= 3) || dispBronce > 0, disp: dispBronce },
+      plata:  { totales: (mPlata * 1) + (bonusPulls.plata || 0),  gastados: pullsGastados.plata,  activos: (medallas >= 4 && medallas <= 6) || dispPlata > 0, disp: dispPlata },
+      oro:    { totales: (mOro * 1) + (bonusPulls.oro || 0),    gastados: pullsGastados.oro,    activos: medallas >= 7 || dispOro > 0, disp: dispOro }
+    };
+    return s;
+  }
+
+  function updateUI() {
+    document.getElementById('medallas-display').textContent = medallas + ' / 8';
+    document.getElementById('fichas-display').textContent = fichas;
+
+    const stats = getTierStats();
+
+    // Actualizar Banners UI
+    const tiers = ['bronce', 'plata', 'oro'];
+    tiers.forEach(tier => {
+      const disp = stats[tier].disp;
+      const card = document.getElementById('card-' + tier);
+      const badge = document.getElementById('badge-' + tier);
+      document.getElementById('pulls-' + tier).textContent = disp;
+
+      if (stats[tier].activos) {
+        card.classList.remove('locked');
+        badge.className = 'banner-badge badge-active';
+        badge.textContent = 'Tier Actual';
+      } else {
+        card.classList.add('locked');
+        badge.className = 'banner-badge badge-locked';
+        badge.textContent = medallas < (tier==='bronce'?1 : tier==='plata'?4 : 7) ? 'Requiere Medallas' : 'Nivel Superado';
+      }
+    });
+
+    refreshBtn();
+  }
+
+  function selectBanner(tier) {
+    if (!saveLoaded) {
+      showToast("Primero debes subir tu partida (main) en la pestaña 'Subir Save'.");
+      switchTab('save');
+      return;
+    }
+
+    const stats = getTierStats();
+    if (tier !== 'aleatorio' && !stats[tier].activos) return; // Bloqueado
+
+    document.querySelectorAll('.banner-card').forEach(c => c.style.borderColor = 'var(--border-color)');
+    document.getElementById('card-' + tier).style.borderColor = 'var(--accent-primary)';
+    
+    selectedTier = tier;
+    
+    const names = {bronce:'Gacha Bronce', plata:'Gacha Plata', oro:'Gacha Oro', aleatorio:'Gacha Aleatorio'};
+    const subs = {
+      bronce: 'Tirando con medallas (Etapas Básicas)', 
+      plata: 'Tirando con medallas (Etapas Medias / Sin Evo)', 
+      oro:'Tirando con medallas (Etapas Finales)',
+      aleatorio: 'Gacha mix. Cuesta 10 Fichas.'
+    };
+    
+    document.getElementById('selected-banner-name').textContent = names[tier];
+    document.getElementById('selected-banner-sub').textContent = subs[tier];
+    
+    refreshBtn();
+  }
+
+  function refreshBtn() {
+    const btn = document.getElementById('btn-pull');
+    if(!selectedTier) {
+      btn.disabled = true;
+      btn.textContent = 'Tirar x1';
+      return;
+    }
+
+    if (selectedTier === 'aleatorio') {
+      if (bonusPulls.aleatorio > 0) {
+        btn.disabled = false;
+        btn.textContent = `Tirar x1 — ¡Tirada Gratis! (${bonusPulls.aleatorio} disp.)`;
+      } else {
+        btn.disabled = fichas < COSTE_ALEATORIO;
+        btn.textContent = `Tirar x1 — ${COSTE_ALEATORIO} Fichas`;
+      }
+    } else {
+      const stats = getTierStats();
+      btn.disabled = stats[selectedTier].disp <= 0;
+      btn.textContent = `Tirar x1 — Consume 1 Tirada ${selectedTier.charAt(0).toUpperCase() + selectedTier.slice(1)}`;
+    }
+  }
+
+  function getRandomPokemon(tier) {
+    let pool;
+    if (tier === 'aleatorio') {
+      // Aleatorio combina las 3 pools
+      pool = [...pools.bronce, ...pools.plata, ...pools.oro];
+    } else {
+      pool = pools[tier];
+    }
+    const poke = pool[Math.floor(Math.random() * pool.length)];
+    
+    // 1% SHINY GLOBAL
+    const isShiny = Math.random() < 0.01;
+    
+    return { ...poke, isShiny };
+  }
+
+  function generateCode() {
+    const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return [0,0,0].map(()=>Array.from({length:5},()=>c[Math.floor(Math.random()*c.length)]).join('')).join('-');
+  }
+
+  function doPull() {
+    if(!selectedTier) return;
+    if(!saveLoaded) return;
+    
+    if (selectedTier === 'aleatorio') {
+      if (bonusPulls.aleatorio > 0) {
+        bonusPulls.aleatorio--;
+        localStorage.setItem('pokegacha_bonus_pulls', JSON.stringify(bonusPulls));
+      } else {
+        if(fichas < COSTE_ALEATORIO) return;
+        if (!SaveManager.consumeEnigmaBerry()) {
+          showToast("Error al consumir la ficha.");
+          return;
+        }
+        fichas -= COSTE_ALEATORIO;
+      }
+    } else {
+      const stats = getTierStats();
+      if(stats[selectedTier].disp <= 0) return;
+      pullsGastados[selectedTier]++;
+    }
+    
+    updateUI();
+    const result = getRandomPokemon(selectedTier);
+    
+    // Inyectar en el save
+    const speciesId = parseInt(result.num.replace('#', ''), 10);
+    const success = SaveManager.injectPokemon(speciesId);
+    
+    if (success) {
+      showReveal(result, true);
+    } else {
+      showReveal(result, false);
+    }
+  }
+
+  async function showReveal(item, success) {
+    const overlay = document.getElementById('reveal-overlay');
+    const rowsEl = document.getElementById('reveal-rows');
+    const sprite = document.getElementById('reveal-sprite');
+    const nameRow = document.getElementById('reveal-name-row');
+    const wcEl = document.getElementById('reveal-wc');
+    const hintEl = document.getElementById('reveal-hint');
+    const closeBtn = document.getElementById('close-btn');
+
+    rowsEl.innerHTML = '';
+    nameRow.classList.remove('show');
+    wcEl.classList.remove('show');
+    closeBtn.classList.remove('show');
+    sprite.classList.remove('revealed');
+    sprite.textContent = '?';
+    sprite.style.background = 'rgba(0,0,0,0.3)';
+    sprite.style.color = 'var(--text-muted)';
+    sprite.style.border = '2px dashed rgba(255,255,255,0.2)';
+    hintEl.style.opacity = '0';
+
+    const tc = typeColors[item.type] || {bg:'#5F5E5A', color:'#fff'};
+
+    const steps = [
+      { label:'Generación', value: item.gen, valueClass:'' },
+      { label:'Tipo primario', value: item.type, valueClass:'', pill: tc },
+      { label:'Variante', value: item.isShiny ? 'Shiny' : 'Normal', valueClass: item.isShiny ? 'shiny-text' : '', pill: item.isShiny ? {bg:'rgba(245, 158, 11, 0.2)',color:'#FDE68A'} : null },
+    ];
+
+    overlay.classList.add('show');
+    
+    let drumAudio = null;
+    try {
+        drumAudio = new Audio('https://actions.google.com/sounds/v1/cartoon/drum_roll.ogg');
+        drumAudio.volume = 0.2;
+        drumAudio.play().catch(e => console.log("Audio blocked", e));
+    } catch(e) {}
+
+    await delay(400);
+
+    for(let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      const row = document.createElement('div');
+      row.className = 'reveal-row';
+      let valueHTML = '';
+      if(s.pill) {
+        valueHTML = `<span class="type-pill" style="background:${s.pill.bg};color:${s.pill.color};">${s.value}</span>`;
+      } else {
+        valueHTML = `<span class="reveal-row-value ${s.valueClass}">${s.value}</span>`;
+      }
+      row.innerHTML = `<span class="reveal-row-label">${s.label}</span>${valueHTML}`;
+      rowsEl.appendChild(row);
+      await delay(50);
+      row.classList.add('show');
+      await delay(1300); // Slightly faster reveal
+    }
+
+    await delay(300);
+    const idNum = parseInt(item.num.replace('#', ''), 10);
+    const shinyStr = item.isShiny ? 'shiny/' : '';
+    sprite.innerHTML = `<img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shinyStr}${idNum}.png" style="width: 120%; height: 120%; object-fit: contain; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); transform: translateY(-10px);">`;
+    sprite.style.background = 'transparent'; // Remove solid background
+    sprite.style.border = 'none';
+    sprite.classList.add('revealed');
+    
+    // Stop drum roll
+    if (drumAudio) {
+        drumAudio.pause();
+        drumAudio.currentTime = 0;
+    }
+    
+    // Play Pokemon Cry
+    try {
+        const audio = new Audio(`https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/${idNum}.ogg`);
+        audio.volume = 0.4;
+        audio.play().catch(e => console.log("Audio autoplay blocked", e));
+    } catch(e) {
+        console.error("Audio error", e);
+    }
+
+    document.getElementById('reveal-poke-name').textContent = item.name + (item.isShiny ? ' ✦' : '');
+    document.getElementById('reveal-poke-name').className = 'reveal-pokemon-name ' + (item.isShiny ? 'shiny-text' : '');
+    document.getElementById('reveal-poke-stars').textContent = item.isShiny ? '★★★★★' : '★★★';
+    
+    const rarityMap = { bronce: 'Tier Bronce', plata: 'Tier Plata', oro: 'Tier Oro', aleatorio: 'Gacha Aleatorio' };
+    const rarityEl = document.getElementById('reveal-poke-rarity');
+    rarityEl.textContent = rarityMap[selectedTier] || '';
+    rarityEl.style.color = 'var(--text-muted)';
+    nameRow.classList.add('show');
+
+    await delay(800);
+    if (success) {
+        wcEl.textContent = '¡Inyectado en tu archivo main!';
+        wcEl.style.color = '#34D399';
+        wcEl.style.borderColor = 'rgba(16, 185, 129, 0.3)';
+        hintEl.textContent = 'Guarda el archivo y recíbelo de la repartidora en el juego.';
+        SaveManager.downloadSave();
+    } else {
+        wcEl.textContent = 'Error: Límite de tarjetas de regalo alcanzado.';
+        wcEl.style.color = '#EF4444';
+        wcEl.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+        hintEl.textContent = 'No se ha podido inyectar.';
+    }
+    wcEl.classList.add('show');
+    hintEl.style.opacity = '1';
+
+    await delay(400);
+    closeBtn.classList.add('show');
+    
+    addHistory(item, idNum, shinyStr);
+  }
+
+  function addHistory(item, idNum, shinyStr) {
+    const cont = document.getElementById('history-container');
+    if (cont.children.length === 0 || cont.textContent.includes('No hay recompensas')) {
+      cont.innerHTML = '';
+    }
+    const tc = typeColors[item.type] || {bg:'#5F5E5A', color:'#fff'};
+    const div = document.createElement('div');
+    div.className = 'history-item';
+    div.innerHTML = `
+      <div class="pokemon-sprite-sm" style="background:${tc.bg}; padding: 4px; overflow: hidden;"><img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shinyStr}${idNum}.png" style="width: 150%; height: 150%; object-fit: contain; transform: translateY(4px);"></div>
+      <div class="history-info">
+        <div class="history-name ${item.isShiny ? 'shiny-text' : ''}">${item.name} ${item.isShiny ? '✦' : ''}</div>
+        <div class="history-date">Justo ahora · ${selectedTier.toUpperCase()}</div>
+      </div>
+      <span class="rarity-${item.isShiny ? 'l' : 'r'}">${item.isShiny ? '★★★★★' : '★★★'}</span>
+    `;
+    cont.prepend(div);
+  }
+
+  function closeReveal() {
+    document.getElementById('reveal-overlay').classList.remove('show');
+    selectedTier = '';
+    document.getElementById('selected-banner-name').textContent = 'Selecciona un banner';
+    document.getElementById('selected-banner-sub').textContent = 'Haz clic en un banner disponible arriba para tirar';
+    document.querySelectorAll('.banner-card').forEach(c => c.style.borderColor = 'var(--border-color)');
+    refreshBtn();
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelector(`button[onclick="switchTab('${tabId}')"]`).classList.add('active');
+    document.getElementById('tab-' + tabId).classList.add('active');
+  }
+
+
+
+  function handleSaveUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const arrayBuffer = e.target.result;
+        SaveManager.loadSave(arrayBuffer);
+        
+        medallas = SaveManager.getBadges();
+        fichas = SaveManager.getEnigmaBerryCount();
+        
+        const caughtIds = SaveManager.getCaughtSpecies();
+        missionStats.hasSeenShiny = SaveManager.hasSeenShiny();
+        missionStats.hasBeatenLeague = SaveManager.hasBeatenLeague();
+        
+        missionStats.types = {};
+        missionStats.letters = new Set();
+        caughtIds.forEach(id => {
+            const p = speciesLookup[id];
+            if (p) {
+                missionStats.types[p.type] = (missionStats.types[p.type] || 0) + 1;
+                missionStats.letters.add(p.name.toUpperCase().charAt(0));
+            }
+        });
+        
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('');
+        missionStats.hasAlphabet = alphabet.every(l => missionStats.letters.has(l));
+
+        if (dailyState.status === 'active') {
+            let won = false;
+            let caughtPokeName = '';
+            for (const id of caughtIds) {
+                if (!dailyState.baseline.includes(id)) {
+                    const p = speciesLookup[id];
+                    if (p && currentDailyMission.check(p)) {
+                        won = true;
+                        caughtPokeName = p.name;
+                        break;
+                    }
+                }
+            }
+            if (won) {
+                dailyState.status = 'completed';
+                localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+                showToast(`¡TIEMPO DETENIDO! Has atrapado un ${caughtPokeName} que cumple perfectamente la misión diaria. ¡Enhorabuena!`);
+            }
+        }
+
+        if (dailyState.hardcoreStatus === 'active') {
+            let wonHc = false;
+            for (const id of caughtIds) {
+                if (!dailyState.hardcoreBaseline.includes(id)) {
+                    wonHc = true; // Any new pokemon counts for Hardcore
+                    break;
+                }
+            }
+            if (wonHc) {
+                dailyState.hardcoreStatus = 'completed';
+                localStorage.setItem('pokegacha_daily', JSON.stringify(dailyState));
+                showToast(`¡TIEMPO HARDCORE DETENIDO! Confiamos en que has cumplido el reto. ¡Disfruta de tu nuevo Pokémon!`);
+            }
+        }
+        
+        evaluateMissions();
+
+        saveLoaded = true;
+        document.getElementById('upload-status').textContent = `Cargado: ${medallas} Medallas, ${fichas} Fichas detectadas. Misiones evaluadas.`;
+        document.getElementById('upload-status').style.color = '#34D399';
+        
+        renderDailyMission();
+        updateUI();
+        switchTab('gacha');
+      } catch (err) {
+        showToast("Error al cargar el archivo: " + err.message);
+        document.getElementById('upload-status').textContent = "Error al cargar. Inténtalo de nuevo.";
+        document.getElementById('upload-status').style.color = '#EF4444';
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // --- AUCTION LOGIC ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyCoChbsUNtxYDh1oGWoJov0NJlxdGRDvsc",
+    authDomain: "pokegachalocke.firebaseapp.com",
+    databaseURL: "https://pokegachalocke-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "pokegachalocke",
+    storageBucket: "pokegachalocke.firebasestorage.app",
+    messagingSenderId: "774828894829",
+    appId: "1:774828894829:web:398b71732b7a3e70d06d64"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+
+  let auctionUsername = localStorage.getItem('pokegacha_username');
+  let currentMoney = 0;
+  
+  function seededRandom(seedStr) {
+      let hash = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+          hash = Math.imul(31, hash) + seedStr.charCodeAt(i) | 0;
+      }
+      return function() {
+          hash = Math.imul(hash, 1664525) + 1013904223 | 0;
+          return (hash >>> 0) / 4294967296;
+      };
+  }
+
+  function getDailyAuctionPokemon(dateStr) {
+      const rand = seededRandom(dateStr);
+      const isChetado = rand() < 0.10; // 10% chance
+      
+      let pool = isChetado ? pools.oro : [...pools.bronce, ...pools.plata, ...pools.oro];
+      let selected = pool[Math.floor(rand() * pool.length)];
+      
+      let basePrice = 20000;
+      let rarityStr = "Bronce";
+      if (pools.plata.includes(selected)) { basePrice = 35000; rarityStr = "Plata"; }
+      if (pools.oro.includes(selected) || isChetado) { basePrice = 50000; rarityStr = "Oro"; }
+
+      let customAbility = null;
+      if (isChetado) {
+          const abilities = ["Absorbe Agua", "Cuerpo Llama", "Intimidación", "Potencia", "Sebo", "Piel Feérica", "Mutatipo"];
+          customAbility = abilities[Math.floor(rand() * abilities.length)];
+      }
+
+      return {
+          date: dateStr,
+          id: parseInt(selected.num.replace('#', ''), 10),
+          basePrice: basePrice,
+          isChetado: isChetado,
+          customAbility: customAbility,
+          rarityStr: rarityStr
+      };
+  }
+
+  const auctionTodayStr = new Date().toLocaleDateString('en-CA');
+  const dailyAuction = getDailyAuctionPokemon(auctionTodayStr);
+  const auctionRef = database.ref('auctions/' + dailyAuction.date);
+  let currentHighestBid = dailyAuction.basePrice;
+
+  const fakeAbilities = [
+      "Superguarda", "Mutatipo", "Absorbe Agua", "Cuerpo Llama", "Intimidación", "Potencia", "Sebo", "Piel Feérica",
+      "Inicio Lento", "Ausente", "Flaqueza", "Zoquete", "Respondón", "Espejomágico", "Piel Celeste", "Amor Filial",
+      "Adaptable", "Compiescolta", "Levitación", "Llovizna", "Sequía", "Chorro Arena", "Nevada", "Mar del Albor",
+      "Tierra del Ocaso", "Ráfaga Delta", "Dicha", "Corte Fuerte", "Rompemoldes", "Garra Dura", "Piel Helada"
+  ];
+
+  function handleLogUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+          const text = e.target.result;
+          const dict = {};
+          let currentId = null;
+          for (let line of text.split('\n')) {
+              const idMatch = line.match(/^\d+\s+-\s+.*?\s+-\s+(\d+)\s+\(Stage/);
+              if (idMatch) { currentId = parseInt(idMatch[1], 10); continue; }
+              if (currentId !== null) {
+                  const abMatch = line.match(/^Abilities:\s+(.*?)\s+\(1\)\s+\|\s+(.*?)\s+\(2\)\s+\|\s+(.*?)\s+\(H\)/);
+                  if (abMatch) {
+                      dict[currentId] = { 0: abMatch[1].trim(), 1: abMatch[2].trim(), 2: abMatch[3].trim() };
+                      currentId = null;
+                  }
+              }
+          }
+          localStorage.setItem('pokegacha_randomizer_log', JSON.stringify(dict));
+          document.getElementById('log-status').style.display = 'inline';
+          showToast("Log de Randomizer cargado correctamente. Las subastas ahora mostrarán tus habilidades.");
+          initAuctionUI(); // re-init
+      };
+      reader.readAsText(file, "ISO-8859-1");
+  }
+
+  function initAuctionUI() {
+      const p = speciesLookup[dailyAuction.id];
+      if (!p) return;
+
+      let title = `Subasta: ${p.name} (${dailyAuction.rarityStr})`;
+      document.getElementById('auction-title').textContent = title;
+      
+      document.getElementById('auction-sprite-container').innerHTML = `
+        <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dailyAuction.id}.png" style="width: 120px; height: 120px; image-rendering: pixelated;">
+      `;
+
+      if (auctionUsername) {
+          document.getElementById('auction-username-display').textContent = auctionUsername;
+      } else {
+          document.getElementById('auction-username-display').innerHTML = `<button onclick="promptUsername()" style="background:none; border:1px solid #FBBF24; color:#FBBF24; padding:2px 8px; border-radius:4px; cursor:pointer;">Configurar</button>`;
+      }
+
+      // Load abilities from log
+      const logStr = localStorage.getItem('pokegacha_randomizer_log');
+      let abilityText = "Sube tu Log del Randomizer (.txt) para ver las habilidades.";
+      let realAbilitySlot = 0;
+      
+      if (logStr) {
+          document.getElementById('log-status').style.display = 'inline';
+          const dict = JSON.parse(logStr);
+          const pAbilities = dict[dailyAuction.id];
+          if (pAbilities) {
+              const rand = seededRandom(auctionTodayStr + "abilities");
+              const showTwo = rand() < 0.5; // 50/50 logic
+              
+              realAbilitySlot = Math.floor(rand() * 3); // 0, 1, or 2
+              const realAbilityName = pAbilities[realAbilitySlot];
+              
+              if (showTwo) {
+                  const fakeAbilityName = fakeAbilities[Math.floor(rand() * fakeAbilities.length)];
+                  const isRealFirst = rand() < 0.5;
+                  if (isRealFirst) {
+                      abilityText = `Posibles: [${realAbilityName}] o [${fakeAbilityName}] (¡Una es MENTIRA!)`;
+                  } else {
+                      abilityText = `Posibles: [${fakeAbilityName}] o [${realAbilityName}] (¡Una es MENTIRA!)`;
+                  }
+              } else {
+                  abilityText = `Habilidad Confirmada: [${realAbilityName}]`;
+              }
+          }
+      }
+      document.getElementById('auction-ability-text').textContent = abilityText;
+      localStorage.setItem('auction_real_slot_' + auctionTodayStr, realAbilitySlot);
+
+      auctionRef.on('value', (snapshot) => {
+          document.getElementById('auction-subtitle').textContent = "🟢 Subasta Activa en Tiempo Real";
+          document.getElementById('auction-subtitle').style.color = "#10B981"; // Emerald green
+          
+          const data = snapshot.val();
+          if (data) {
+              currentHighestBid = data.amount;
+              document.getElementById('auction-highest-bid').textContent = `₽ ${data.amount.toLocaleString()}`;
+              document.getElementById('auction-highest-bidder').textContent = `Pujador: ${data.user}`;
+          } else {
+              currentHighestBid = dailyAuction.basePrice;
+              document.getElementById('auction-highest-bid').textContent = `₽ ${currentHighestBid.toLocaleString()}`;
+              document.getElementById('auction-highest-bidder').textContent = `Nadie ha pujado aún (Precio de Salida)`;
+          }
+      });
+      
+      checkYesterdayAuction();
+  }
+
+  function promptUsername() {
+      const name = prompt("Introduce tu nombre de usuario para participar en las subastas:");
+      if (name && name.trim().length > 0) {
+          auctionUsername = name.trim();
+          localStorage.setItem('pokegacha_username', auctionUsername);
+          document.getElementById('auction-username-display').textContent = auctionUsername;
+          checkYesterdayAuction();
+      }
+  }
+
+  function placeBid(increment) {
+      if (!auctionUsername) {
+          promptUsername();
+          if (!auctionUsername) return;
+      }
+      if (!saveLoaded) {
+          showToast("Primero debes subir tu archivo main de la partida para comprobar tu dinero.");
+          return;
+      }
+      
+      const newBid = currentHighestBid + increment;
+      if (currentMoney < newBid) {
+          showToast(`No tienes suficiente dinero en tu partida. Necesitas ₽${newBid} pero solo tienes ₽${currentMoney}.`);
+          return;
+      }
+
+      auctionRef.transaction((currentData) => {
+          if (currentData === null || newBid > currentData.amount) {
+              return { amount: newBid, user: auctionUsername };
+          } else {
+              return; 
+          }
+      }, (error, committed, snapshot) => {
+          if (error) {
+              showToast("Error al procesar la puja.");
+          } else if (!committed) {
+              showToast("Alguien ha pujado antes que tú o la puja no era suficientemente alta.");
+          }
+      });
+  }
+
+  function checkYesterdayAuction() {
+      if (!auctionUsername) return;
+      
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toLocaleDateString('en-CA');
+      
+      database.ref('auctions/' + yesterdayStr).once('value').then((snapshot) => {
+          const data = snapshot.val();
+          if (data && data.user === auctionUsername) {
+              const claimed = localStorage.getItem('claimed_auction_' + yesterdayStr);
+              if (!claimed) {
+                  document.getElementById('auction-claim-container').style.display = 'block';
+                  const auctionYest = getDailyAuctionPokemon(yesterdayStr);
+                  
+                  window.claimAuctionPrize = function() {
+                      if(!saveLoaded) { showToast("Sube tu archivo main primero para inyectar el Pokémon ganado."); return; }
+                      
+                      const savedSlot = localStorage.getItem('auction_real_slot_' + yesterdayStr) || 0;
+                      const success = SaveManager.injectPokemon(auctionYest.id, parseInt(savedSlot, 10));
+                      
+                      if (success) {
+                          showToast(`¡Pokémon Inyectado con éxito en el Centro Pokémon! Descarga tu archivo guardado y descubre la verdad sobre su habilidad.`);
+                          downloadSave();
+                          localStorage.setItem('claimed_auction_' + yesterdayStr, 'true');
+                          document.getElementById('auction-claim-container').style.display = 'none';
+                      }
+                  };
+              }
+          }
+      });
+  }
+  
+  window.promptUsername = promptUsername;
+  window.placeBid = placeBid;
+  // --- END AUCTION LOGIC ---
+
+  // --- CARDS SYSTEM ---
+  const cardsDb = [
+      // LEGENDARIAS (5)
+      { id: 'leg_revive', name: 'Revivir Máximo', desc: 'Resucita a un Pokémon caído de tu caja de muertos.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/max-revive.png', rarity: 'legendary' },
+      { id: 'leg_shield', name: 'Banda Focus (Escudo)', desc: 'Protege de la primera muerte a un Pokémon que elijas.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/focus-sash.png', rarity: 'legendary' },
+      { id: 'leg_mega_stone', name: 'Megapiedra a Elección', desc: 'Inyecta la Megapiedra que tú elijas.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/venusaurite.png', rarity: 'legendary' },
+      { id: 'leg_master_ball', name: 'Master Ball', desc: 'Inyecta 1x Master Ball.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png', rarity: 'legendary' },
+      { id: 'leg_lucky_egg', name: 'Huevo Suerte', desc: 'Inyecta 1x Huevo Suerte.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lucky-egg.png', rarity: 'legendary' },
+      
+      // RARAS (15)
+      { id: 'rar_poke_rand', name: 'Pokémon Random', desc: 'Inyecta un ticket con un Pokémon aleatorio.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png', rarity: 'rare' },
+      { id: 'rar_ability_capsule', name: 'Cápsula Habilidad', desc: 'Inyecta 1x Cápsula Habilidad.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ability-capsule.png', rarity: 'rare' },
+      { id: 'rar_extra_catch', name: 'Captura Extra', desc: 'Te otorga un encuentro extra en una ruta.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/quick-ball.png', rarity: 'rare' },
+      { id: 'rar_reroll', name: 'Reroll de Encuentro', desc: 'Huye y vuelve a tirar el primer encuentro de una ruta.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/timer-ball.png', rarity: 'rare' },
+      { id: 'rar_eviolite', name: 'Mineral Evolutivo', desc: 'Inyecta 1x Mineral Evol.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/eviolite.png', rarity: 'rare' },
+      { id: 'rar_leftovers', name: 'Restos', desc: 'Inyecta 1x Restos.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/leftovers.png', rarity: 'rare' },
+      { id: 'rar_amulet_coin', name: 'Moneda Amuleto', desc: 'Inyecta 1x Moneda Amuleto.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/amulet-coin.png', rarity: 'rare' },
+      { id: 'rar_choice_scarf', name: 'Pañuelo Elección', desc: 'Inyecta 1x Pañuelo Elección.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-scarf.png', rarity: 'rare' },
+      { id: 'rar_choice_band', name: 'Cinta Elección', desc: 'Inyecta 1x Cinta Elección.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-band.png', rarity: 'rare' },
+      { id: 'rar_choice_specs', name: 'Gafas Elección', desc: 'Inyecta 1x Gafas Elección.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/choice-specs.png', rarity: 'rare' },
+      { id: 'rar_life_orb', name: 'Vidasfera', desc: 'Inyecta 1x Vidasfera.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/life-orb.png', rarity: 'rare' },
+      { id: 'rar_focus_sash', name: 'Banda Focus', desc: 'Inyecta 1x Banda Focus real in-game.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/focus-sash.png', rarity: 'rare' },
+      { id: 'rar_heart_scale_pack', name: 'Escama Corazón', desc: 'Inyecta 1x Escama Corazón.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heart-scale.png', rarity: 'rare' },
+      { id: 'rar_pp_max', name: 'Más PP', desc: 'Inyecta 1x Más PP.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pp-max.png', rarity: 'rare' },
+      { id: 'rar_rare_bone', name: 'Hueso Raro', desc: 'Inyecta 1x Hueso Raro para vender.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rare-bone.png', rarity: 'rare' },
+      
+      // COMUNES (30)
+      { id: 'com_potion', name: 'Poción', desc: 'Inyecta 1x Poción.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/potion.png', rarity: 'common' },
+      { id: 'com_super_potion', name: 'Superpoción', desc: 'Inyecta 1x Superpoción.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/super-potion.png', rarity: 'common' },
+      { id: 'com_hyper_potion', name: 'Hiperpoción', desc: 'Inyecta 1x Hiperpoción.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/hyper-potion.png', rarity: 'common' },
+      { id: 'com_max_potion', name: 'Poción Máxima', desc: 'Inyecta 1x Poción Máxima.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/max-potion.png', rarity: 'common' },
+      { id: 'com_full_restore', name: 'Restaurar Todo', desc: 'Inyecta 1x Restaurar Todo.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/full-restore.png', rarity: 'common' },
+      { id: 'com_antidote', name: 'Antídoto', desc: 'Inyecta 1x Antídoto.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/antidote.png', rarity: 'common' },
+      { id: 'com_paralyze_heal', name: 'Antiparalizador', desc: 'Inyecta 1x Antiparalizador.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/paralyze-heal.png', rarity: 'common' },
+      { id: 'com_burn_heal', name: 'Antiquemar', desc: 'Inyecta 1x Antiquemar.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/burn-heal.png', rarity: 'common' },
+      { id: 'com_ice_heal', name: 'Antihielo', desc: 'Inyecta 1x Antihielo.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ice-heal.png', rarity: 'common' },
+      { id: 'com_awakening', name: 'Despertar', desc: 'Inyecta 1x Despertar.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/awakening.png', rarity: 'common' },
+      { id: 'com_full_heal', name: 'Cura Total', desc: 'Inyecta 1x Cura Total.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/full-heal.png', rarity: 'common' },
+      { id: 'com_poke_ball', name: 'Poké Ball', desc: 'Inyecta 1x Poké Ball.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png', rarity: 'common' },
+      { id: 'com_great_ball', name: 'Super Ball', desc: 'Inyecta 1x Super Ball.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png', rarity: 'common' },
+      { id: 'com_ultra_ball', name: 'Ultra Ball', desc: 'Inyecta 1x Ultra Ball.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png', rarity: 'common' },
+      { id: 'com_repel', name: 'Repelente', desc: 'Inyecta 1x Repelente.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/repel.png', rarity: 'common' },
+      { id: 'com_super_repel', name: 'Superrepelente', desc: 'Inyecta 1x Superrepelente.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/super-repel.png', rarity: 'common' },
+      { id: 'com_max_repel', name: 'Repelente Máximo', desc: 'Inyecta 1x Repelente Máximo.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/max-repel.png', rarity: 'common' },
+      { id: 'com_escape_rope', name: 'Cuerda Huida', desc: 'Inyecta 1x Cuerda Huida.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/escape-rope.png', rarity: 'common' },
+      { id: 'com_oran_berry', name: 'Baya Aranja', desc: 'Inyecta 1x Baya Aranja.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/oran-berry.png', rarity: 'common' },
+      { id: 'com_sitrus_berry', name: 'Baya Zidra', desc: 'Inyecta 1x Baya Zidra.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/sitrus-berry.png', rarity: 'common' },
+      { id: 'com_pecha_berry', name: 'Baya Meloc', desc: 'Inyecta 1x Baya Meloc.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pecha-berry.png', rarity: 'common' },
+      { id: 'com_cheri_berry', name: 'Baya Zreza', desc: 'Inyecta 1x Baya Zreza.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/cheri-berry.png', rarity: 'common' },
+      { id: 'com_rawst_berry', name: 'Baya Sofoc', desc: 'Inyecta 1x Baya Sofoc.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/rawst-berry.png', rarity: 'common' },
+      { id: 'com_nugget', name: 'Pepita', desc: 'Inyecta 1x Pepita.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/nugget.png', rarity: 'common' },
+      { id: 'com_stardust', name: 'Polvo Estelar', desc: 'Inyecta 1x Polvo Estelar.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/stardust.png', rarity: 'common' },
+      { id: 'com_pearl', name: 'Perla', desc: 'Inyecta 1x Perla.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/pearl.png', rarity: 'common' },
+      { id: 'com_big_pearl', name: 'Perla Grande', desc: 'Inyecta 1x Perla Grande.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/big-pearl.png', rarity: 'common' },
+      { id: 'com_honey', name: 'Miel', desc: 'Inyecta 1x Miel.', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/honey.png', rarity: 'common' },
+      { id: 'com_troll_1', name: 'Zubat Plasta', desc: 'Te asalta un Zubat. Carta de relleno (no hace nada).', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/41.png', rarity: 'common' },
+      { id: 'com_troll_2', name: 'Magikarp Salpicadura', desc: 'Pescas un Magikarp. Carta de relleno (no hace nada).', img: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/129.png', rarity: 'common' }
+  ];
+
+  const cardItemMap = {
+      'leg_master_ball': 1, 'leg_lucky_egg': 231,
+      'rar_ability_capsule': 645, 'rar_eviolite': 538, 'rar_leftovers': 234, 'rar_amulet_coin': 235,
+      'rar_choice_scarf': 274, 'rar_choice_band': 220, 'rar_choice_specs': 297, 'rar_life_orb': 270,
+      'rar_focus_sash': 275, 'rar_heart_scale_pack': 93, 'rar_pp_max': 47, 'rar_rare_bone': 106,
+      'com_potion': 17, 'com_super_potion': 26, 'com_hyper_potion': 25, 'com_max_potion': 24,
+      'com_full_restore': 23, 'com_antidote': 18, 'com_paralyze_heal': 22, 'com_burn_heal': 19,
+      'com_ice_heal': 20, 'com_awakening': 21, 'com_full_heal': 27, 'com_poke_ball': 4,
+      'com_great_ball': 3, 'com_ultra_ball': 2, 'com_repel': 79, 'com_super_repel': 76,
+      'com_max_repel': 77, 'com_escape_rope': 85, 'com_oran_berry': 149, 'com_sitrus_berry': 158,
+      'com_pecha_berry': 151, 'com_cheri_berry': 148, 'com_rawst_berry': 152, 'com_nugget': 87,
+      'com_stardust': 88, 'com_pearl': 90, 'com_big_pearl': 91, 'com_honey': 109
+  };
+
+  const megaStonesDb = {
+      "Venusaurita": 659, "Charizardita X": 660, "Charizardita Y": 678, "Blastoisinita": 661, 
+      "Alakazamita": 679, "Gengarita": 656, "Kangaskhanita": 675, "Pinsirita": 671, 
+      "Gyaradosita": 676, "Aerodactylita": 672, "Mewtwoita X": 662, "Mewtwoita Y": 663, 
+      "Ampharosita": 658, "Scizorita": 670, "Heracrossita": 680, "Houndoominita": 681, 
+      "Tyranitarita": 683, "Blazikenita": 666, "Gardevoirita": 657, "Mawilita": 682, 
+      "Aggronita": 667, "Medichamita": 665, "Manectricita": 686, "Banettita": 668, 
+      "Absolita": 677, "Garchompita": 684, "Lucarionita": 685, "Abomasnowita": 674,
+      "Sceptilita": 754, "Swampertita": 755, "Beedrillita": 770, "Pidgeotita": 762, 
+      "Slowbronita": 760, "Steelixita": 761, "Sablenita": 752, "Sharpedonita": 756, 
+      "Cameruptita": 757, "Altarianita": 753, "Glalitita": 763, "Salamencita": 769, 
+      "Metagrossita": 758, "Latiasita": 768, "Latiosita": 767, "Lopunnita": 766, 
+      "Galladita": 759, "Audinita": 765, "Diancita": 764
+  };
+
+  const rarityColors = {
+      'legendary': '#FBBF24',
+      'rare': '#A855F7',
+      'common': '#9CA3AF'
+  };
+
+  let cardsInventory = JSON.parse(localStorage.getItem('pokegacha_cards')) || {};
+  let envelopeDate = localStorage.getItem('pokegacha_envelope_date') || '';
+
+  window.renderCardsTab = function() {
+      const todayStr = new Date().toLocaleDateString('en-CA');
+      
+      if (envelopeDate === todayStr) {
+          document.getElementById('open-envelope-btn').style.display = 'none';
+          document.getElementById('envelope-cooldown').style.display = 'block';
+      } else {
+          document.getElementById('open-envelope-btn').style.display = 'inline-block';
+          document.getElementById('envelope-cooldown').style.display = 'none';
+      }
+
+      const invContainer = document.getElementById('cards-inventory');
+      invContainer.innerHTML = '';
+      
+      let hasAnyCard = false;
+      cardsDb.forEach(c => {
+          const qty = cardsInventory[c.id] || 0;
+          if (qty > 0) {
+              hasAnyCard = true;
+              const color = rarityColors[c.rarity];
+              const el = document.createElement('div');
+              el.style = `background: rgba(0,0,0,0.4); border: 2px solid ${color}; border-radius: 12px; padding: 16px; text-align: center; position: relative; display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 10px ${color}40;`;
+              el.innerHTML = `
+                  <div style="position: absolute; top: -10px; right: -10px; background: ${color}; color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; box-shadow: 0 2px 4px rgba(0,0,0,0.5);">${qty}</div>
+                  <img src="${c.img}" style="width: 64px; height: 64px; margin-bottom: 8px; image-rendering: pixelated;">
+                  <div style="font-weight: bold; font-size: 16px; margin-bottom: 4px; color: ${color};">${c.name}</div>
+                  <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px; height: 36px; overflow: hidden;">${c.desc}</div>
+                  <button class="pull-btn" style="padding: 6px 12px; font-size: 14px; width: 100%; border-color: ${color}; color: ${color}; background: none; margin-top: auto;" onclick="useCard('${c.id}')">Usar Carta</button>
+              `;
+              invContainer.appendChild(el);
+          }
+      });
+      
+      if (!hasAnyCard) {
+          invContainer.innerHTML = `<div style="color: var(--text-muted); font-size: 14px; grid-column: 1 / -1; text-align: center;">No tienes ninguna carta en tu colección. ¡Abre tu sobre diario!</div>`;
+      }
+  }
+
+  window.openDailyEnvelope = function() {
+      const todayStr = new Date().toLocaleDateString('en-CA');
+      
+      envelopeDate = todayStr;
+      localStorage.setItem('pokegacha_envelope_date', todayStr);
+      
+      document.getElementById('open-envelope-btn').style.display = 'none';
+      document.getElementById('envelope-cooldown').style.display = 'none';
+      
+      const resultsContainer = document.getElementById('envelope-results');
+      resultsContainer.style.display = 'flex';
+      resultsContainer.innerHTML = '';
+      
+      function pullRandomCard() {
+          const roll = Math.random();
+          let r = 'common';
+          if (roll < 0.05) r = 'legendary';
+          else if (roll < 0.25) r = 'rare';
+          
+          const pool = cardsDb.filter(c => c.rarity === r);
+          return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      const c1 = pullRandomCard();
+      const c2 = pullRandomCard();
+      const cardsDrawn = [c1, c2];
+      
+      for (let i = 0; i < cardsDrawn.length; i++) {
+          const c = cardsDrawn[i];
+          cardsInventory[c.id] = (cardsInventory[c.id] || 0) + 1;
+          
+          const color = rarityColors[c.rarity];
+          const cardEl = document.createElement('div');
+          cardEl.className = 'reveal-item';
+          cardEl.style = `background: rgba(0,0,0,0.6); border: 2px solid ${color}; border-radius: 12px; padding: 20px; width: 140px; text-align: center; opacity: 0; animation: fadeInBounce 0.6s forwards ${i * 0.4}s; box-shadow: 0 0 15px ${color}80;`;
+          cardEl.innerHTML = `
+              <div style="font-size: 10px; color: ${color}; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">${c.rarity}</div>
+              <img src="${c.img}" style="width: 80px; height: 80px; image-rendering: pixelated; margin-bottom: 10px;">
+              <div style="font-weight: bold; color: ${color}; line-height: 1.2;">${c.name}</div>
+          `;
+          resultsContainer.appendChild(cardEl);
+      }
+      
+      localStorage.setItem('pokegacha_cards', JSON.stringify(cardsInventory));
+      
+      setTimeout(() => {
+          renderCardsTab();
+      }, 2500);
+  }
+
+  window.useCard = function(cardId) {
+      if (cardsInventory[cardId] <= 0) return;
+
+      const visualCards = ['leg_revive', 'leg_shield', 'rar_extra_catch', 'rar_reroll', 'com_troll_1', 'com_troll_2'];
+      
+      if (!visualCards.includes(cardId)) {
+          if (!saveLoaded) {
+              showToast("Debes subir tu archivo .main primero en la pestaña 'Subir Save' para poder inyectar la recompensa de esta carta in-game.");
+              return;
+          }
+      }
+
+      let successMsg = "¡Carta usada con éxito!";
+      let shouldDownload = false;
+
+      if (cardId === 'rar_poke_rand') {
+          const allPools = [...pools.bronce, ...pools.plata, ...pools.oro];
+          const randPoke = allPools[Math.floor(Math.random() * allPools.length)];
+          const speciesId = parseInt(randPoke.num.replace('#', ''), 10);
+          downloadBackup();
+          if (SaveManager.injectPokemon(speciesId)) {
+              successMsg = `¡Has gastado tu carta! Se ha inyectado un Ticket de ${randPoke.name} aleatorio.`;
+              shouldDownload = true;
+          } else {
+              showToast("Error inyectando el Pokémon. Puede que tu partida tenga el buzón de regalos lleno.", "error"); return;
+          }
+      } 
+      else if (cardItemMap[cardId]) {
+          const itemId = cardItemMap[cardId];
+          const cData = cardsDb.find(c => c.id === cardId);
+          downloadBackup();
+          if (SaveManager.injectItem(itemId, 1, `Carta: ${cData.name}`)) {
+              successMsg = `¡Has gastado tu carta! Se ha inyectado 1x ${cData.name}.`;
+              shouldDownload = true;
+          } else {
+              showToast("Error inyectando el objeto.", "error"); return;
+          }
+      }
+      else if (cardId === 'leg_mega_stone') {
+          const stoneNames = Object.keys(megaStonesDb);
+          const input = prompt("Escribe el nombre exacto de la Megapiedra que quieres (ej: Charizardita Y, Gengarita, Lucarionita):\n\nMegapiedras válidas:\n" + stoneNames.join(', '));
+          if (!input) return;
+          
+          const matchedKey = stoneNames.find(s => s.toLowerCase() === input.trim().toLowerCase());
+          if (!matchedKey) {
+              showToast("No se ha encontrado esa Megapiedra o está mal escrita.", "error"); return;
+          }
+          const itemId = megaStonesDb[matchedKey];
+          downloadBackup();
+          if (SaveManager.injectItem(itemId, 1, `Mega: ${matchedKey}`)) {
+              successMsg = `¡Megapiedra inyectada con éxito! Has recibido: ${matchedKey}.`;
+              shouldDownload = true;
+          } else {
+              showToast("Error inyectando la megapiedra.", "error"); return;
+          }
+      }
+      else {
+          const cData = cardsDb.find(c => c.id === cardId);
+          if(!confirm(`¿Seguro que quieres gastar una carta de "${cData.name}" ahora mismo?`)) {
+              return;
+          }
+      }
+
+      cardsInventory[cardId] -= 1;
+      localStorage.setItem('pokegacha_cards', JSON.stringify(cardsInventory));
+      
+      showToast(successMsg);
+      if (shouldDownload) {
+          downloadSave();
+      }
+      
+      renderCardsTab();
+  }
+
+  // --- END CARDS LOGIC ---
+  // Inicializar UI
+  renderDailyMission();
+  renderMusicTab();
+  renderCardsTab();
+  updateUI();
+  initAuctionUI();
+</script>
+</body>
+</html>
+
